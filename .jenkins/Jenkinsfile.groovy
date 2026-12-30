@@ -15,9 +15,7 @@ pipeline {
                 script {
                     def unityConfig = readProperties file: '.jenkins/unityProject.properties'
 
-					withUnity {
-						unityProject(unityConfig)
-					}
+					unityProject(unityConfig)
                 }
             }
         }
