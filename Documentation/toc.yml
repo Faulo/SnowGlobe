@@ -2,7 +2,18 @@ items:
   - name: Game design and features
     href: index.md
     items:
-      - name: Feature template
-        href: Feature.Template.md
+      - name: Riding and learning
+        href: Feature.Riding.md
+      - name: Snow-covered Earth
+        href: Feature.World.md
+      - name: Art and sound
+        href: Feature.Presentation.md
   - name: Technical overview
     href: Technical.md
+    items:
+      - name: Android prototype distribution
+        href: Technical.Android.md
+      - name: Streaming and snow
+        href: Technical.World.md
+  - name: Feature template
+    href: Feature.Template.md

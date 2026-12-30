@@ -1,33 +1,42 @@
 # Technical overview
 
-[Game design and features](index.md) · [Feature template](Feature.Template.md)
+[Game design](index.md) · [Android updates](Technical.Android.md) · [Terrain prototype](Technical.World.md)
 
-## Current Unity project
+## Proposed prototype sequence
 
-| Area | Current configuration | Source in the repository |
+| Order | Question | Evidence to collect |
+| --- | --- | --- |
+| 1. [Android distribution](Technical.Android.md) | Can one install keep up with the main branch? | Two successive hands-free updates on the target phone |
+| 2. [Controller](Feature.Riding.md) | Can a beginner steer and slow down deliberately? | Repeatable runs on a small test slope in portrait |
+| 3. [Earth streaming](Technical.World.md) | Can the same controller ride real geometry? | A continuous run across a tile boundary with visible tracks |
+| 4. [Presentation](Feature.Presentation.md) | Can the player read board contact through sight and sound? | Compare turns and skids on the phone screen and speaker |
+
+The controller needs a reliable test slope throughout development. Keep it available after streaming works so a change in map data cannot silently change the reference ride.
+
+## Controller and surface data
+
+For the first slope, try separating the controller into four parts.
+
+- **Touch input** translates gestures into rider intent. Record the intent over time to compare controller revisions against the same input.
+- **Surface queries** supply contact position, surface normal, and material. A hand-built slope and streamed terrain should answer the same queries.
+- **Board simulation** resolves motion and reports contact, velocity along and across the board, edge angle, and load. Keep the rules in plain C# where practical.
+- **Presentation** uses those results for rider pose, camera, tracks, and FMOD. A skid should look and sound like a skid on the same turn.
+
+Start by measuring speed in metres per second, slope and edge angles in degrees, and the delay from touch to visible motion in milliseconds. Use a fixed test run to compare changes to grip, turn response, and braking. Choose performance targets after measuring on the target phone.
+
+## Repository baseline
+
+| Area | Starting point | Where to look |
 | --- | --- | --- |
 | Editor | Unity 6000.3.31f1 | `ProjectSettings/ProjectVersion.txt` |
 | Rendering | Universal Render Pipeline, linear color space | `ProjectSettings/GraphicsSettings.asset`, `ProjectSettings/ProjectSettings.asset` |
-| Input | Unity Input System with `Player` and `UI` action maps | `Assets/InputSystem_Actions.inputactions` |
-| Scenes | `Assets/Scenes/SampleScene.unity` is the only enabled build scene | `ProjectSettings/EditorBuildSettings.asset` |
-| CI | Jenkins builds the documentation and runs tests and formatting checks. | `.jenkins/unityProject.properties` |
+| Input | Unity Input System with starter Player and UI maps | `Assets/InputSystem_Actions.inputactions` |
+| Scene | SampleScene is the only enabled build scene | `ProjectSettings/EditorBuildSettings.asset` |
+| Android | Template application ID, minimum API 25, version code 1. Portrait and release signing still need setup | `ProjectSettings/ProjectSettings.asset` |
+| CI | Documentation, tests, and formatting checks enabled. Android builds disabled | `.jenkins/unityProject.properties` |
 
-The scene and action maps come from the starter project. Gameplay controls and scene layout are still open.
-
-## Shared systems
-
-Keep implementation notes on the feature page until multiple features share a system. Describe the shared behavior here and link back to the features that rely on it.
-
-| System | State it owns | Inputs | Events it emits | Features that use it |
-| --- | --- | --- | --- | --- |
-| No shared systems defined yet | — | — | — | — |
-
-## Questions for the first prototype
-
-- Which platforms, devices, and input methods should the first prototype support?
-- What state should survive a restart?
-- Which interaction needs an early playtest, and how will we judge whether it works?
+FMOD, map streaming, and APK updates are planned work. The baseline describes the project at the start of design.
 
 ## Verification
 
-Use deterministic Edit Mode tests for gameplay rules in plain C#. Use Play Mode tests for behavior that depends on the Unity runtime. Check the playable build against the acceptance checks on each feature page.
+Use Edit Mode tests for motion rules and update selection. Use Play Mode tests for Unity interactions such as terrain contact and camera tracking. Check touch ergonomics, installation, frame times, memory, and audio on the actual device.

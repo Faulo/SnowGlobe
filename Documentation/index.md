@@ -1,32 +1,37 @@
 # SnowGlobe game design
 
-This draft collects the questions that will shape the first playable version. See the [technical overview](Technical.md) for the current Unity setup.
+Imagine opening a map, picking a hill near home, and finding it buried in deep snow. Point the board downhill. Feel the speed build, turn across the slope, and hear the edge bite. Look back and see the shape of the turn written in the snow.
 
-## The game in a few words
+SnowGlobe is a third-person snowboarding game for Android phones, played in portrait orientation with touch controls.
 
-What does the player get to do, and what should it feel like? Describe one moment that captures the appeal of the game.
+## Who we are designing for
 
-## Core loop
+Our first player is a ten-year-old girl who wants to learn to snowboard. *1080° Snowboarding* taught the game's designer the basics of the sport. We want her to discover how the board behaves through play, with a little instruction wherever it fits without interrupting a ride.
 
-1. **Situation** — What does the player notice or want to change?
-2. **Choice** — What can they do, and what makes that choice interesting?
-3. **Response** — How does the game show the consequences?
-4. **Next step** — What changes for the next choice, or brings play to an end?
+## Two design pillars
 
-## First playable version
+1. **The board feels right.** Spend most of the design and tuning time on the [rider controller](Feature.Riding.md). Aim for the responsiveness and polish of *Tony Hawk's Pro Skater 2* and the physical connection to the board in *Skate*. The player should be able to repeat a turn on purpose.
+2. **The world makes you want to ride.** [Turn real places into snowboarding terrain](Feature.World.md). Streaming geometry gets us the shape of a place. Level design still has to answer a harder question. Where is the fun line through it?
 
-What is the smallest sequence we can put in front of a player to test the idea? Record what we hope to see them do and which parts can wait.
+## A ride
+
+1. Choose a place on a world map or ask to start near the phone's current location.
+2. Read the slope from behind the rider and pick a line.
+3. Steer, control speed, and leave tracks. The rider's pose, the sound of the snow, and the trail show what the board is doing.
+4. Keep exploring, try another line, or jump to another place on the map.
 
 ## Feature overview
 
-| Feature | What it lets the player do | Design status | First playable? |
-| --- | --- | --- | --- |
-| No features proposed yet | — | — | — |
+| Area | Design direction | Still open |
+| --- | --- | --- |
+| [Riding](Feature.Riding.md) | Touch controls, a partly simulated board, and a third-person camera | Gestures, assists, and camera tuning |
+| [World](Feature.World.md) | Map selection, optional current location, streamed Earth geometry, deep snow, and tracks | Data source, rideable starts, and how to cross flat ground |
+| [Art and sound](Feature.Presentation.md) | Point-filtered textures, a common palette, expressive snow sounds in FMOD, and no music | Avatar source, pixel scale, and sound assets |
+| [Learning and language](Feature.Riding.md#learning-through-play) | Minimal text in English and German | When a hint helps and how to select the initial language |
+| [Prototype updates](Technical.Android.md) | Install once and follow new builds from the main branch | Whether the target phone can update and return to play without intervention |
 
-Use **Proposed** for ideas under discussion, **Agreed** for settled design, and **Deferred** for ideas set aside. A feature can be agreed before anyone starts building it.
+## Proposed first playtest
 
-To document a feature, copy the [feature template](Feature.Template.md) to `Feature.Name.md`, link it from the table, and add it to `toc.yml` under **Game design and features**.
+Start with a short, repeatable slope on the phone. Can a new player deliberately slow down, turn both ways, and tell from the tracks why two runs felt different? Use that same controller on a familiar real hill next. If the second ride feels worse, we can compare the terrain and camera against the first run.
 
-## Loose ideas and open questions
-
-Capture rough ideas here in the words they came in. Move them into the overview or a feature page as the design takes shape.
+The [technical overview](Technical.md) separates the current project from the proposed prototype work. The first technical test is [Android distribution](Technical.Android.md).
