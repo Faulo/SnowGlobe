@@ -2,37 +2,65 @@
 
 [Game design](index.md) · [Technical overview](Technical.md)
 
-## First technical milestone
+## Player flow
 
-Install one APK without an app store. On launch, SnowGlobe checks our server for the latest successful prototype from `main`. From then on the player should receive new builds without finding a download, confirming another install, or reopening the game by hand.
+Install SnowGlobe once from an APK. In the main menu, tap **Check for updates** (*Nach Updates suchen*). If a newer build exists, the game downloads it, shows progress, and opens the Android installer. If the installed version is current, say so and stay in the menu.
 
-**Proposed first approach** — test self-update in a minimal Android build before building a separate launcher. Android explicitly supports an app updating itself under certain conditions. Whether the target phone can complete the entire flow unattended remains unverified.
+The player should never have to visit Jenkins, locate a downloaded file, or uninstall the game. Plan for Android to ask for install confirmation. Keep normal startup independent of the update service.
 
-## What Android allows
+## Proposed delivery path
 
-- **Initial setup.** Android 8 and later authorize installation from each source separately. Permission for the browser that installs the first APK does not transfer to SnowGlobe. Include setup for SnowGlobe as an installer in the initial adult-led setup. Check the actual phone's OS, supervision settings, and relevant developer verification requirements. See [alternative distribution](https://developer.android.com/distribute/marketing-tools/alternative-distribution) and [Android developer verification](https://developer.android.com/developer-verification).
-- **Subsequent installs.** Starting at API 31, an eligible self-updater can request `USER_ACTION_NOT_REQUIRED` on a `PackageInstaller` session. It needs authorization to request installs, the `REQUEST_INSTALL_PACKAGES` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION` declarations, and an APK targeting a sufficiently recent API for that OS. Check the [target SDK table and installer conditions](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)) for each test device.
-- **Limits.** Handle [STATUS_PENDING_USER_ACTION](https://developer.android.com/reference/android/content/pm/PackageInstaller#STATUS_PENDING_USER_ACTION) even when requesting unattended installation. A confirmation prompt after setup fails our hands-free test. The project's current minimum of API 25 includes devices without this API 31 option.
-- **Identity.** Pick the application ID and protect the signing key before distributing the first prototype. Keep both stable and increase `versionCode` for each published build. See [Android app updates](https://developer.android.com/google/play/app-updates).
+Use a small static HTTPS site behind the existing reverse proxy. Keep Jenkins private. The phone needs read access to two kinds of file.
 
-## Proposed path from Jenkins to the phone
+| Proposed path | Purpose | Cache policy |
+| --- | --- | --- |
+| `/snowglobe/main/latest.json` | Identifies the newest published APK | Revalidate on every check |
+| `/snowglobe/main/<versionCode>/SnowGlobe.apk` | The same signed APK for first installs and updates | Immutable |
 
-1. Build a signed APK from a passing revision of `main`. Keep signing credentials outside the repository. Publish the immutable artifact before updating the channel manifest.
-2. Serve a signed manifest over HTTPS with the application ID, version code, commit SHA, APK URL, byte length, and SHA-256 digest. Only advance the channel to a newer successful build.
-3. At startup, verify the manifest using a trusted public key bundled with the app. Compare the installed version code with the published one. If the check times out or there is no newer build, continue with the installed version.
-4. Download to temporary storage. Check size, digest, package identity, version, and signing identity before submitting an install session. Reject inconsistent files and keep the working installation available.
-5. Save progress and the pending build identifier before committing the session. Verify the installed version after replacement and measure whether the player returns to the game automatically. Treat successful installation and successful return to play as separate results.
+A public URL would allow anyone with the address to download the prototype. If access should be limited to testers, use a small service that exchanges an enrollment code for device access and issues short-lived download links. Never ship Jenkins credentials in the app.
+
+## From a successful build to a release
+
+1. **Build.** Jenkins runs the Android stage with `BUILD_FOR_ANDROID=1` and archives `build-android.apk`. Before distributing a first installation, replace the Unity template application ID, assign a strictly increasing Android version code, and sign with a stable project key. Keep a protected backup of the key outside Jenkins.
+2. **Select.** A separate trusted publisher should take the artifact from a specific successful `main` build. Verify the package ID, signing certificate, and version code from the APK. Reject failed, unstable, stale, and incorrectly signed builds. Never publish based solely on the existence of an archive.
+3. **Publish.** Upload the APK first. Confirm its size and SHA-256 digest at the destination. Then atomically replace the manifest, serializing publication so an older job cannot move the channel backwards. A failed upload leaves the previous version available.
+4. **Recover.** If a prototype is broken, rebuild the last good revision with a higher version code. Keep a direct installation link available in case the in-game button itself breaks.
+
+Use the installed Android version code for comparisons. A Git SHA identifies the source revision. A display version helps the player report which build they have. See [Android versioning](https://developer.android.com/studio/publish/versioning) and [app update identity](https://developer.android.com/google/play/app-updates).
+
+### Manifest example
+
+Illustrative values only. Resolve the relative APK path against the manifest URL and keep it under the same HTTPS origin and channel directory. The publisher should sign the manifest and the app should verify it with a bundled public key.
+
+```json
+{
+    "schema": 1,
+    "applicationId": "net.slothsoft.snowglobe",
+    "versionCode": 42,
+    "versionName": "0.1.0",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "apk": "42/SnowGlobe.apk",
+    "bytes": 32000000,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}
+```
+
+## On the phone
+
+- **Check.** Fetch the manifest only on request. Reject unknown schemas, unexpected identities, and untrusted download locations. Download only a higher version code.
+- **Download.** Stream to temporary app storage. Allow cancellation. Check free space, byte count, digest, package ID, version, and signing identity before handing off to Android. Delete incomplete or rejected files.
+- **Install.** Use a small native Android bridge to [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller). Declare `REQUEST_INSTALL_PACKAGES`. On API 26 and later, check [canRequestPackageInstalls](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()) and offer to open settings if needed. The browser and the game are separate [installation sources](https://developer.android.com/distribute/marketing-tools/alternative-distribution). Check the target phone's supervision settings and [developer verification requirements](https://developer.android.com/developer-verification) with an adult.
+- **Finish.** Save progress before replacement. Handle Android's confirmation request, cancellation, and failure. On next launch check the installed version and clear temporary state. A separate launcher and silent installation are outside the first prototype.
 
 ## Device test
 
-Use three signed builds with visible version labels and one persistent test setting. Keep the phone's normal restrictions in place.
+Use three signed builds with visible version labels and one persistent test setting.
 
 | Test | Pass condition |
 | --- | --- |
-| Install A | An adult installs the APK and completes one-time setup. Record every permission and prompt |
-| Publish B, then launch A | B becomes playable without another tap. The test setting survives |
-| Publish C, then launch B | C becomes playable the same way, proving the updater still works after replacing itself |
-| Launch C again | No repeated download, prompt, or restart |
-| Disconnect during a download, corrupt the file, or serve an older manifest | The existing build remains usable. A later valid release can still update it |
-
-If replacement succeeds but return to play fails, test a small launcher that stays in the foreground while updating the game. It would need to install the game initially and qualify as its installer or update owner. Test launcher updates too. A launcher alone cannot guarantee silent installs. If device policy blocks both approaches, record that constraint before deciding which devices or provisioning model to support.
+| Install A, then check while A is current | No APK download. The menu remains usable |
+| Publish B, then tap the button in A | Download starts, Android offers installation, and B retains the test setting |
+| Publish C, then tap the button in B | The updated app can update itself again |
+| Deny installation, cancel, lose connectivity, or run out of space | The current game stays usable and the player can retry |
+| Serve a corrupt file, wrong signer, wrong package, or older version | No replacement. A valid newer build still works afterward |
+| Fail a Jenkins build or interrupt publication | The manifest still points to the last complete successful release |
