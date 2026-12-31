@@ -21,9 +21,19 @@
 
 ## Main menu
 
-Build one UXML tree from the [main menu](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-64). Keep pressed feedback on the [button components](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-289). Put branch selection on [Update controls](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-49) so the selection and action label change together.
+[Play the main menu](https://www.figma.com/proto/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?page-id=0-1&node-id=15-443&starting-point-node-id=15%3A443&scaling=scale-down) from the single [Android frame](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-443). Hold a button to check its pressed state. The [button components](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-289) own that feedback. [Update controls](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-49) changes the selection, prompt and available actions together. The installed build stays `main / Local` throughout the demo.
 
-In Play, check that selecting the other branch changes **Check for updates** to **Switch branch** while the installed build stays visible. Exercise the offer, download and cancellation paths with example data. Unity owns network requests, download progress and Android installation. Prototype delays only simulate those operations.
+| Try in Play | Expected result |
+| --- | --- |
+| Tap **Check for updates** on `main` | Checking gives way to **You're up to date.** and then the original prompt |
+| Select `develop`, then `main` | The highlight moves and **Switch branch** changes back to **Check for updates** |
+| Select `develop` and tap **Switch branch** | After checking, **Open settings** simulates granting install permission and reveals the offer for `develop #24` (56.0 MB) |
+| Tap **Download**, wait for **Install**, then tap it | The sample shows 62% progress, waits for a tap to verify the APK, shows **Confirm in Android.** and returns to the start |
+| Tap **Cancel** at each available step | Checking, permission and offer keep the selected target. Cancelling during download or at **Install** restores the installed branch |
+
+Unity handles the real network, progress and Android operations. Keep the prototype delays in Figma. To review failure copy or German wrapping, inspect the **Retry** and **Deutsch** variants in the editor. For the full German example, pair **Deutsch** with the menu's `Installed` value `main  /  Lokal`.
+
+Build one UXML tree from the [Main Menu instance](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-64). Map the primary button layers `action`, `switch-branch`, `open-settings`, `download`, `install` and `action-de` to the same Unity `action` control. Distinct layer names prevent Figma from carrying a pressed button's label into another step.
 
 | Figma element | Unity binding |
 | --- | --- |
