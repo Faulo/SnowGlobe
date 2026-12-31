@@ -1,7 +1,0 @@
-{
-    "name": "Slothsoft.SnowGlobe.Editor",
-    "rootNamespace": "Slothsoft.SnowGlobe.Editor",
-    "includePlatforms": [
-        "Editor"
-    ]
-}

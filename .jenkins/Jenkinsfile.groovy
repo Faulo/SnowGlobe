@@ -10,8 +10,7 @@ pipeline {
     stages {
         stage('Build Unity project') {
             agent {
-                // Both branches must use the signer of main #19 until shared credentials are available.
-                label 'unity && Garl'
+                label 'unity && linux'
             }
             steps {
                 script {
@@ -24,9 +23,16 @@ pipeline {
                             error 'Missing SnowGlobe build marker'
                         }
                         writeFile file: manifest, text: stamped
+                        // Reserve build-android.apk for the verified, signed artifact.
+                        unityConfig.BUILD_NAME = 'intermediate'
                         env.PUBLISH_ANDROID = unityConfig.BUILD_FOR_ANDROID
                     }
                     unityProject(unityConfig)
+                    if (env.PUBLISH_ANDROID == '1' && currentBuild.currentResult == 'SUCCESS') {
+                        stage('Sign Android APK') {
+                            signAndroidApk()
+                        }
+                    }
                 }
             }
         }
@@ -55,5 +61,34 @@ pipeline {
                 sh 'rclone copyto --checksum --immutable build-android.apk "/data/builds/$PROJECT_NAME/$BRANCH_NAME/$BUILD_NUMBER.apk"'
             }
         }
+    }
+}
+
+def signAndroidApk() {
+    def version = readProperties(file: 'ProjectSettings/ProjectVersion.txt').m_EditorVersion
+    dir("${env.WORKSPACE_TMP}/signing") {
+        deleteDir()
+        unarchive mapping: ['intermediate-android.apk': 'intermediate-android.apk']
+        withCredentials([certificate(credentialsId: 'Slothsoft-SnowGlobe-Android',
+                keystoreVariable: 'ANDROID_KEYSTORE', passwordVariable: 'ANDROID_PASSWORD')]) {
+            withEnv(["EDITOR_VERSION=${version}", 'JENKINS_UNITY_ENV=EDITOR_VERSION:ANDROID_KEYSTORE:ANDROID_PASSWORD']) {
+                withUnity {
+                    exec(script: '''
+                        set -eu
+                        android="$HOME/Unity/Hub/Editor/$EDITOR_VERSION/Editor/Data/PlaybackEngines/AndroidPlayer"
+                        signer=$(find "$android/SDK/build-tools" -name apksigner.jar | sort -V | tail -1)
+                        java="$android/OpenJDK/bin/java"
+                        "$java" -jar "$signer" sign --ks "$ANDROID_KEYSTORE" --ks-type PKCS12 \\
+                            --ks-key-alias snowglobe --ks-pass env:ANDROID_PASSWORD \\
+                            --out build-android.apk intermediate-android.apk
+                        report=$("$java" -jar "$signer" verify --verbose --print-certs build-android.apk)
+                        echo "$report"
+                        echo "$report" | grep -Fxq 'Number of signers: 1'
+                        echo "$report" | grep -Fxq 'Signer #1 certificate SHA-256 digest: b7ec050389651df1aeb7df38677168e9e3cef2cac4582fd62b76feea6dd922f7'
+                    ''')
+                }
+            }
+        }
+        archiveArtifacts artifacts: 'build-android.apk'
     }
 }

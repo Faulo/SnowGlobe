@@ -21,9 +21,11 @@ Treat build numbers as ordered only within a branch. Keep each job's numbering i
 
 ## Signing
 
-Both branches build on Garl to share the Android debug signer in its Unity container. Mörkö handles publication. The certificate changed between main #18 and #19 when the container was replaced. The prototype series starts at main #19 with SHA-256 fingerprint `f3a214082259633c9d8b02d8657b1de9f424b2607ea5c8742bad234df70a6bfe`. The package's `VerifyAndroidSigner` build callback runs the bundled Android SDK's `apksigner` on `build-android.apk` and fails the build if the signer changes.
+Both branches use the Jenkins **Certificate** credential `Slothsoft-SnowGlobe-Android` scoped to `projects/SnowGlobe`. It holds a PKCS#12 keystore and password. The alias is `snowglobe`. The certificate expires on 2076-12-31. Its SHA-256 fingerprint is `b7ec050389651df1aeb7df38677168e9e3cef2cac4582fd62b76feea6dd922f7`.
 
-**Before replacing the container**, arrange protected storage for the signing key. The generated keystore at `/root/.android/debug.keystore` is temporary. A certificate fingerprint cannot restore its private key. Before wider distribution, provision and back up a [dedicated signing key](https://developer.android.com/studio/publish/app-signing) in protected CI credentials shared by both branches. Adopting a different key requires updating the expected fingerprint and a new initial installation. Keep private keys and passwords out of Git.
+Jenkins can use either Linux Unity agent. The shared Unity library archives `intermediate-android.apk` with the agent's debug signature. Only after a successful build does the pipeline bind the credential and use the Editor's Android SDK [apksigner](https://developer.android.com/tools/apksigner) to sign `build-android.apk`. Publication requires a valid signature and exactly one signer matching the fingerprint above. Keep an independent protected backup of the keystore and password. Restore the original key if verification fails. Keep secrets out of Git.
+
+**One-time migration.** The public debug-signed menu builds (main #19 and #21, develop #1 and #2) cannot update to the new signer. Uninstall those builds once and install the latest public APK. This clears local app data. Fresh installs need no migration. Use the same key for all subsequent builds, including after an agent replacement.
 
 ## Jenkins and website
 
