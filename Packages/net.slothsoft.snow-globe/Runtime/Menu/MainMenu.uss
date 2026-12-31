@@ -1,0 +1,98 @@
+#landscape {
+    flex-grow: 1;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #090c33;
+    background-size: cover;
+    background-position: center center;
+    color: #f7fbff;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
+#heading {
+    height: 23%;
+    justify-content: center;
+    align-items: center;
+}
+
+#title {
+    font-size: 51px;
+    letter-spacing: 1px;
+    color: #fffaf0;
+    -unity-font-style: bold-and-italic;
+    text-shadow: 0 4px 0 #5365bf;
+}
+
+#installed {
+    margin-top: 5px;
+    color: #b7d1ff;
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+
+#controls {
+    width: 86%;
+    max-width: 420px;
+    margin-bottom: 8%;
+}
+
+#status {
+    font-size: 17px;
+    color: #ffffff;
+    text-shadow: 0 2px 2px #090c33;
+    white-space: normal;
+    min-height: 48px;
+    margin-bottom: 5px;
+}
+
+#branches {
+    flex-direction: row;
+    background-color: rgba(8, 14, 53, 0.94);
+    border-radius: 14px;
+    padding: 4px;
+}
+
+Button {
+    margin: 0;
+    height: 50px;
+    border-radius: 11px;
+    border-width: 0;
+    background-color: transparent;
+    background-image: none;
+    color: #bacbf8;
+    font-size: 19px;
+    -unity-font-style: bold;
+}
+
+#branches Button {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+#branches Button.selected {
+    background-color: #3d50a6;
+    color: #ffffff;
+}
+
+#action {
+    margin-top: 12px;
+    height: 60px;
+    border-radius: 14px;
+    background-color: #ffbe76;
+    border-bottom-width: 4px;
+    border-bottom-color: #ee7958;
+    color: #141536;
+    font-size: 21px;
+}
+
+#cancel {
+    color: #ffffff;
+    background-color: #232e69;
+    margin-top: 8px;
+}
+
+#action:active, #cancel:active, #branches Button:active {
+    background-color: #ff9766;
+    color: #10153d;
+}
