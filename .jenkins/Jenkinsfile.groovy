@@ -10,7 +10,8 @@ pipeline {
     stages {
         stage('Build Unity project') {
             agent {
-                label 'unity'
+                // Both branches must use the signer of main #19 until shared credentials are available.
+                label 'unity && Garl'
             }
             steps {
                 script {

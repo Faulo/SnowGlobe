@@ -21,7 +21,7 @@ Treat build numbers as ordered only within a branch. Keep each job's numbering i
 
 ## Signing
 
-Jenkins currently uses the Android debug signer in the Unity container. The certificate changed between main #18 and #19 when the container was replaced. The prototype series starts at main #19 with SHA-256 fingerprint `f3a214082259633c9d8b02d8657b1de9f424b2607ea5c8742bad234df70a6bfe`. The package's `VerifyAndroidSigner` build callback runs the bundled Android SDK's `apksigner` on `build-android.apk` and fails the build if the signer changes.
+Both branches build on Garl to share the Android debug signer in its Unity container. Mörkö handles publication. The certificate changed between main #18 and #19 when the container was replaced. The prototype series starts at main #19 with SHA-256 fingerprint `f3a214082259633c9d8b02d8657b1de9f424b2607ea5c8742bad234df70a6bfe`. The package's `VerifyAndroidSigner` build callback runs the bundled Android SDK's `apksigner` on `build-android.apk` and fails the build if the signer changes.
 
 **Before replacing the container**, arrange protected storage for the signing key. The generated keystore at `/root/.android/debug.keystore` is temporary. A certificate fingerprint cannot restore its private key. Before wider distribution, provision and back up a [dedicated signing key](https://developer.android.com/studio/publish/app-signing) in protected CI credentials shared by both branches. Adopting a different key requires updating the expected fingerprint and a new initial installation. Keep private keys and passwords out of Git.
 
