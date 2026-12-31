@@ -8,7 +8,8 @@
 
 - Design exclusively for Android phones in portrait. Use a **1080 × 1920** reference frame and scale the UI for other portrait screen sizes.
 - Bind colors, font family, style and size, dimensions, spacing and corner radii to Figma variables. Use auto layout for sizes that depend on the content or available space.
-- Use a component with variants for every element that has multiple states or forms. Place instances in screens so edits to the component reach every example.
+- Keep one top-level frame per distinct screen. Add another frame only when the layout changes enough to need a separate design.
+- Use component variants for states and alternate forms. Wire interactions between variants with **Change to** and use **Play** to review the flow. Keep a transition on the smallest component that owns everything it changes.
 - Treat every string as example text. Use realistic values to check line wrapping, including longer German labels.
 
 ## Build in Unity
@@ -16,11 +17,13 @@
 1. Import the Figma variables as-is. Preserve each name exactly, along with its type, value and any alias relationships. Keep screen scaling separate from the imported values.
 2. Convert the screen's content nodes to UI Toolkit UXML. Preserve the hierarchy and names needed for binding. Map component states to UI Toolkit classes, pseudo-classes or visibility changes. Apply the imported variables through the UI styles.
 3. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
-4. Compare the result against the Figma instances at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
+4. Compare the result against the Figma prototype at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
 
 ## Main menu
 
-Start with the [main menu instance](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-64). Edit the [shared components](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-289) to change the design across screens. The numbered instances show examples of one menu. Build one UXML tree for them.
+Build one UXML tree from the [main menu](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-64). Keep pressed feedback on the [button components](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-289). Put branch selection on [Update controls](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-49) so the selection and action label change together.
+
+In Play, check that selecting the other branch changes **Check for updates** to **Switch branch** while the installed build stays visible. Exercise the offer, download and cancellation paths with example data. Unity owns network requests, download progress and Android installation. Prototype delays only simulate those operations.
 
 | Figma element | Unity binding |
 | --- | --- |
