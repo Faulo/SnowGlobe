@@ -7,17 +7,32 @@
 ## Design in Figma
 
 - Design exclusively for Android phones in portrait. Use a **1080 × 1920** reference frame and scale the UI for other portrait screen sizes.
-- Bind colors, font family, style and size, dimensions, spacing and corner radii to Figma variables. Use auto layout for sizes that depend on the content or available space.
+- Apply a semantic Text Style to every text layer. Bind colors, type sizes, spacing, dimensions and corner radii to Figma variables. Use auto layout for sizes that depend on the content or available space.
 - Keep one top-level frame per distinct screen. Add another frame only when the layout changes enough to need a separate design.
 - Use component variants for states and alternate forms. Wire interactions between variants with **Change to** and use **Play** to review the flow. Keep a transition on the smallest component that owns everything it changes.
 - Treat every string as example text. Use realistic values to check line wrapping, including longer German labels.
 
+### Typography
+
+Choose a Text Style by the layer's role. Apply it in the source component so instances inherit it. To change the typeface for a role, open **Local styles → Text styles**, edit the style and choose an available family and face in the font picker. For example, edit `Title` to try a new logo font without changing the buttons.
+
+| Text Style | Main menu use | Size variable |
+| --- | --- | --- |
+| `Title` | Game name (`title`) | `font-title-size` |
+| `Subtitle` | Installed branch and build (`installed`) | `font-installed-size` |
+| `Body` | Prompts and update messages (`status`) | `font-status-size` |
+| `Button` | Branch choices, Explore map and Cancel | `font-button-size` |
+| `Button/Primary` | Primary action at each update step | `font-action-size` |
+
+Each style owns its family, weight and italic setting. Bind size inside the style and use `heading-tracking` for letter spacing in `Title` and `Subtitle`. Keep color and shadow bindings on the layers so selected and pressed states can share the same typography. After changing a face, check the German labels, build numbers and progress text at phone size.
+
 ## Build in Unity
 
 1. Import the Figma variables as-is. Preserve each name exactly, along with its type, value and any alias relationships. Keep screen scaling separate from the imported values.
-2. Convert the screen's content nodes to UI Toolkit UXML. Preserve the hierarchy and names needed for binding. Map component states to UI Toolkit classes, pseudo-classes or visibility changes. Apply the imported variables through the UI styles.
-3. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
-4. Compare the result against the Figma prototype at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
+2. Import Text Styles by their full names, including `Button/Primary`. Map each role to a reusable USS class and resolve its face to a Unity font asset. Preserve size and spacing references to the imported variables. Report missing faces or glyphs. The styles replace the former `font-family`, `font-style` and `font-title-style` strings.
+3. Convert the screen's content nodes to UI Toolkit UXML. Preserve the hierarchy and names needed for binding. Map component states to UI Toolkit classes, pseudo-classes or visibility changes. Apply the imported variables and typography classes to the corresponding elements.
+4. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
+5. Compare the result against the Figma prototype at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
 
 ## Main menu
 
@@ -50,5 +65,5 @@ The existing prototype lives in `Packages/net.slothsoft.snow-globe/Runtime/Menu`
 
 Flag recurring work here whenever Figma MCP alone cannot perform it reliably.
 
-- **Variable synchronization.** Export the complete collection and import it into Unity repeatably. Report renamed or missing variables and unresolved aliases before overwriting an existing binding.
+- **Variable and Text Style synchronization.** Export the complete collection and local Text Styles together. Report renamed or missing variables, unresolved aliases and unmapped font faces before overwriting an existing Unity binding.
 - **Content conversion.** Generate and update UXML from the chosen content tree. Preserve localization and game-state bindings on subsequent runs and flag unsupported component properties.
