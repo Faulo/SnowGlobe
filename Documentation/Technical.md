@@ -6,7 +6,7 @@
 
 | Order | Question | Evidence to collect |
 | --- | --- | --- |
-| 1. [Android distribution](Technical.Android.md) | Can one install keep up with the main branch? | Two successive updates from the main menu on the target phone |
+| 1. [Android distribution](Technical.Android.md) | Can one install follow a branch and switch in either direction? | Update on one branch, switch to another, and switch back on the target phone |
 | 2. [Controller](Feature.Riding.md) | Can a beginner steer and slow down deliberately? | Repeatable runs on a small test slope in portrait |
 | 3. [Earth streaming](Technical.World.md) | Can the same controller ride real geometry? | A continuous run across a tile boundary with visible tracks |
 | 4. [Presentation](Feature.Presentation.md) | Can the player read board contact through sight and sound? | Compare turns and skids on the phone screen and speaker |
