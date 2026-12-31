@@ -1,3 +1,46 @@
+/* Figma typography in the panel's 390px reference width. */
+:root {
+    --font-title-size: 47px;
+    --font-installed-size: 16px;
+    --font-status-size: 17px;
+    --font-button-size: 19px;
+    --font-action-size: 21px;
+    --heading-tracking: 1px;
+}
+
+Label, Button {
+    -unity-font-definition: url("Fonts/PixelifySans-Regular.otf");
+    -unity-font-style: normal;
+}
+
+.type-title, .type-subtitle, .type-body {
+    margin: 0;
+    padding: 0;
+}
+
+.type-title {
+    -unity-font-definition: url("Fonts/yoster.ttf");
+    font-size: var(--font-title-size);
+    letter-spacing: var(--heading-tracking);
+}
+
+.type-subtitle {
+    font-size: var(--font-installed-size);
+    letter-spacing: var(--heading-tracking);
+}
+
+.type-body {
+    font-size: var(--font-status-size);
+}
+
+.type-button {
+    font-size: var(--font-button-size);
+}
+
+.type-button-primary {
+    font-size: var(--font-action-size);
+}
+
 #landscape {
     flex-grow: 1;
     justify-content: space-between;
@@ -7,7 +50,6 @@
     background-position: center center;
     color: #f7fbff;
     -unity-text-align: middle-center;
-    -unity-font-style: bold;
 }
 
 #heading {
@@ -17,18 +59,13 @@
 }
 
 #title {
-    font-size: 47px;
-    letter-spacing: 1px;
     color: #fffaf0;
-    -unity-font-style: bold-and-italic;
     text-shadow: 0 4px 0 #5365bf;
 }
 
 #installed {
     margin-top: 5px;
     color: #b7d1ff;
-    font-size: 16px;
-    letter-spacing: 1px;
 }
 
 #controls {
@@ -38,7 +75,6 @@
 }
 
 #status {
-    font-size: 17px;
     color: #ffffff;
     text-shadow: 0 2px 2px #090c33;
     white-space: normal;
@@ -61,8 +97,6 @@ Button {
     background-color: transparent;
     background-image: none;
     color: #bacbf8;
-    font-size: 19px;
-    -unity-font-style: bold;
 }
 
 #branches Button {
@@ -83,7 +117,6 @@ Button {
     border-bottom-width: 4px;
     border-bottom-color: #ee7958;
     color: #141536;
-    font-size: 21px;
 }
 
 #cancel {
@@ -139,7 +172,6 @@ Button {
     background-color: rgba(8, 14, 53, 0.92);
     border-radius: 12px;
     color: #fffaf0;
-    -unity-font-style: bold;
     padding: 0 14px;
     font-size: 16px;
 }

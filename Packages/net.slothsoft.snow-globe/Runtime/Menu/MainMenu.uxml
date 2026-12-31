@@ -2,18 +2,18 @@
     <Style src="MainMenu.uss" />
     <ui:VisualElement name="landscape">
         <ui:VisualElement name="heading">
-            <ui:Label text="SNOWGLOBE" name="title" />
-            <ui:Label name="installed" />
+            <ui:Label text="Snow Globe" name="title" class="type-title" />
+            <ui:Label name="installed" class="type-subtitle" />
         </ui:VisualElement>
         <ui:VisualElement name="controls">
-            <ui:Button name="explore" />
-            <ui:Label name="status" />
+            <ui:Button name="explore" class="type-button" />
+            <ui:Label name="status" class="type-body" />
             <ui:VisualElement name="branches">
-                <ui:Button name="main" text="main" />
-                <ui:Button name="develop" text="develop" />
+                <ui:Button name="main" text="main" class="type-button" />
+                <ui:Button name="develop" text="develop" class="type-button" />
             </ui:VisualElement>
-            <ui:Button name="action" />
-            <ui:Button name="cancel" />
+            <ui:Button name="action" class="type-button-primary" />
+            <ui:Button name="cancel" class="type-button" />
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="map">
