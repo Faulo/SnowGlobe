@@ -33,7 +33,7 @@ Start by measuring speed in metres per second, slope and edge angles in degrees,
 | Input | Unity Input System with starter Player and UI maps | `Assets/InputSystem_Actions.inputactions` |
 | Scene | SampleScene is the only enabled build scene | `ProjectSettings/EditorBuildSettings.asset` |
 | Android | Template application ID, minimum API 25, version code 1. Portrait and release signing still need setup | `ProjectSettings/ProjectSettings.asset` |
-| CI | Documentation, tests, formatting checks, and Android APK builds enabled. Public distribution is pending | `.jenkins/unityProject.properties` |
+| CI | Documentation, tests, formatting checks, and Android APK builds enabled. Successful Android builds on main and develop publish to the website volume | `.jenkins/unityProject.properties`, `.jenkins/Jenkinsfile.groovy` |
 
 FMOD, map streaming, and APK updates are planned work. The baseline describes the project at the start of design.
 
