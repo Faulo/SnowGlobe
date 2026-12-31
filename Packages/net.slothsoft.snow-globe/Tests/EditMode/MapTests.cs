@@ -138,6 +138,9 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
         [TestCase(51.05, 13.74, 411682.850, 5656140.373)]
         [TestCase(51.34, 12.38, 317516.458, 5690894.280)]
         [TestCase(51.15, 15, 500000, 5666505.670)]
+        [TestCase(48.13715, 11.57612, 245288.090, 5337215.170)]
+        [TestCase(49.975, 9.15, 80656.551, 5552270.631)]
+        [TestCase(47.421, 10.985, 197184.028, 5259768.756)]
         public void LocationMatchesTerrainGrid(double latitude, double longitude, double east, double north) {
             var fix = MapLocation.Project(latitude, longitude, 8);
             Assert.That(fix.status, Is.EqualTo(MapLocation.Status.Found));
@@ -148,9 +151,48 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
 
         [TestCase(52.52, 13.405)]
         [TestCase(51.5, 11)]
-        [TestCase(double.NaN, 13)]
-        public void OutsideLocationsCannotJumpToAnUnrelatedTile(double latitude, double longitude) {
-            Assert.That(MapLocation.Project(latitude, longitude, 12).status, Is.EqualTo(MapLocation.Status.Outside));
+        [TestCase(48.13715, 11.57612)]
+        public void GeographicCoverageIsNotDecidedByTheClient(double latitude, double longitude) {
+            var fix = MapLocation.Project(latitude, longitude, 12);
+            Assert.That(fix.status, Is.EqualTo(MapLocation.Status.Found));
+            var map = new MapViewport { east = fix.east, north = fix.north };
+            map.Move(new Vector2(420, 840), Vector2.zero, Vector2.right, 1);
+            Assert.That(map.east, Is.EqualTo(fix.east - 1));
+            Assert.That(map.north, Is.EqualTo(fix.north));
+            Assert.That(JsonUtility.FromJson<MapViewport>(JsonUtility.ToJson(map)).valid, Is.True);
+        }
+
+        [Test]
+        public void InvalidCoordinatesRemainInvalid() {
+            Assert.That(MapLocation.Project(double.NaN, 13, 12).status, Is.EqualTo(MapLocation.Status.Unavailable));
+            Assert.That(new MapViewport { east = double.PositiveInfinity }.valid, Is.False);
+        }
+
+        [TestCase(8)]
+        [TestCase(650)]
+        [TestCase(8500)]
+        public void PreviousGridFillsTheScreenWhileZoomLoads(int span) {
+            var size = new Vector2(390, 844);
+            var target = new MapViewport();
+            var tiles = target.Visible(size);
+            int grid = target.tileSize;
+            var area = new RectInt(tiles.min * grid, tiles.size * grid);
+            var preview = new MapViewport();
+            target.Move(size, Vector2.zero, Vector2.zero, target.span / span);
+            preview.Preview(target, size, area);
+            var southwest = preview.Bounds(tiles.min, size, grid);
+            var northeast = preview.Bounds(tiles.max - Vector2Int.one, size, grid);
+            Assert.That(southwest.xMin, Is.LessThanOrEqualTo(0));
+            Assert.That(southwest.yMax, Is.GreaterThanOrEqualTo(size.y));
+            Assert.That(northeast.xMax, Is.GreaterThanOrEqualTo(size.x));
+            Assert.That(northeast.yMin, Is.LessThanOrEqualTo(0));
+            if (span == 8) {
+                Assert.That(preview.span, Is.EqualTo(8));
+            }
+            preview.Preview(target, size, null);
+            Assert.That(preview.span, Is.EqualTo(target.span));
+            Assert.That(preview.east, Is.EqualTo(target.east));
+            Assert.That(preview.north, Is.EqualTo(target.north));
         }
 
         [TestCase(390, 760)]

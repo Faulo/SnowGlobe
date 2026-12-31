@@ -12,7 +12,7 @@ namespace Slothsoft.SnowGlobe.Map {
         public double north = 5587125;
         public float span = 420;
 
-        public bool valid => east >= 200000 && east <= 582000 && north >= 5500000 && north <= 5802000
+        public bool valid => double.IsFinite(east) && double.IsFinite(north)
             && span >= MIN_SPAN && span <= MAX_SPAN;
 
         // Keep roughly two or three 512 px photos across the short edge.
@@ -42,8 +42,31 @@ namespace Slothsoft.SnowGlobe.Map {
             span = Mathf.Clamp(span / zoom, MIN_SPAN, MAX_SPAN);
             double after = MetresPerPoint(size);
             var centre = size * 0.5f;
-            east = Math.Clamp(east + (from.x - centre.x) * before - (to.x - centre.x) * after, 200000, 582000);
-            north = Math.Clamp(north - (from.y - centre.y) * before + (to.y - centre.y) * after, 5500000, 5802000);
+            east += (from.x - centre.x) * before - (to.x - centre.x) * after;
+            north += (to.y - centre.y) * after - (from.y - centre.y) * before;
+        }
+
+        public Vector2Int TileAt(double x, double y) => new((int)Math.Floor(x / tileSize), (int)Math.Floor(y / tileSize));
+
+        // Limit the temporary view to the loaded rectangle until the requested
+        // zoom-out can be drawn. Never stretch a photo beyond its actual footprint.
+        public void Preview(MapViewport target, Vector2 size, RectInt? loaded) {
+            east = target.east;
+            north = target.north;
+            span = target.span;
+            if (loaded is not { } area) {
+                return;
+            }
+            double units = MetresPerPoint(size);
+            double fit = Math.Min(area.width / (double)size.x, area.height / (double)size.y);
+            if (units > fit) {
+                span = (float)(span * fit / units);
+                units = fit;
+            }
+            double dx = units * size.x * 0.5;
+            double dy = units * size.y * 0.5;
+            east = Math.Max(area.xMin + dx, Math.Min(east, area.xMax - dx));
+            north = Math.Max(area.yMin + dy, Math.Min(north, area.yMax - dy));
         }
 
         public RectInt Visible(Vector2 size) {
@@ -55,10 +78,12 @@ namespace Slothsoft.SnowGlobe.Map {
             return new RectInt(left, bottom, (int)Math.Ceiling((east + dx) / tileSize) - left, (int)Math.Ceiling((north + dy) / tileSize) - bottom);
         }
 
-        public Rect Bounds(Vector2Int tile, Vector2 size) {
+        public Rect Bounds(Vector2Int tile, Vector2 size) => Bounds(tile, size, tileSize);
+
+        public Rect Bounds(Vector2Int tile, Vector2 size, int grid) {
             double scale = MetresPerPoint(size);
-            float X(int column) => (float)Math.Round(size.x * 0.5 + (column * tileSize - east) / scale);
-            float Y(int row) => (float)Math.Round(size.y * 0.5 - (row * tileSize - north) / scale);
+            float X(int column) => (float)Math.Round(size.x * 0.5 + (column * grid - east) / scale);
+            float Y(int row) => (float)Math.Round(size.y * 0.5 - (row * grid - north) / scale);
             return Rect.MinMaxRect(X(tile.x), Y(tile.y + 1), X(tile.x + 1), Y(tile.y));
         }
     }

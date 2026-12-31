@@ -6,7 +6,7 @@ using UnityEngine.Android;
 
 namespace Slothsoft.SnowGlobe.Map {
     static class MapLocation {
-        public enum Status { Found, Disabled, Unavailable, Outside }
+        public enum Status { Found, Disabled, Unavailable }
 
         public readonly struct Fix {
             public readonly Status status;
@@ -64,10 +64,10 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         // Standard transverse Mercator series for UTM zone 33N on GRS80.
-        // For a phone fix in Saxony the WGS84/ETRS89 offset is below typical GPS uncertainty.
+        // Validate the fix itself. Only the terrain server knows which tiles exist.
         public static Fix Project(double latitude, double longitude, double accuracy) {
-            if (!(latitude >= 50 && latitude <= 52 && longitude >= 11 && longitude <= 16)) {
-                return new Fix(Status.Outside);
+            if (!(latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180)) {
+                return new Fix(Status.Unavailable);
             }
             const double a = 6378137;
             const double f = 1 / 298.257222101;
@@ -93,9 +93,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 + x2 * (5 - 18 * t + t * t + 72 * c - 58 * ep2) / 120));
             double north = k * (m + n * tan * x2 * (0.5 + x2 * ((5 - t + 9 * c + 4 * c * c) / 24
                 + x2 * (61 - 58 * t + t * t + 600 * c - 330 * ep2) / 720)));
-            return east >= 278000 && east < 506000 && north >= 5560000 && north < 5730000
-                ? new Fix(Status.Found, east, north, accuracy)
-                : new Fix(Status.Outside);
+            return new Fix(Status.Found, east, north, accuracy);
         }
     }
 }

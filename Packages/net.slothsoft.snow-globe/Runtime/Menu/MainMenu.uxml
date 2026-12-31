@@ -30,7 +30,7 @@
                 <ui:Button name="locate" class="map-button" />
                 <ui:VisualElement name="legend" picking-mode="Ignore">
                     <ui:Label name="scale" picking-mode="Ignore" />
-                    <ui:Label name="credit" picking-mode="Ignore" />
+                    <ui:Label name="credit" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="zoom">

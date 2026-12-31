@@ -29,6 +29,10 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly MapStore store;
         readonly CancellationTokenSource lifetime = new();
         readonly Dictionary<Vector2Int, Cell> cells = new();
+        readonly Dictionary<(Vector2Int key, int grid), Cell> previous = new();
+        readonly List<(Vector2Int key, int grid)> expired = new();
+        readonly MapViewport display = new();
+        RectInt? loadedArea;
         readonly List<Vector2Int> removed = new();
         readonly IVisualElementScheduledItem settle;
         int first = -1;
@@ -74,7 +78,10 @@ namespace Slothsoft.SnowGlobe.Map {
             marker.style.display = DisplayStyle.None;
             status = screen.Q<Label>("map-status");
             scale = screen.Q<Label>("scale");
-            screen.Q<Label>("credit").text = Text("GeoSN · dl-de/by-2-0 · adapted", "GeoSN · dl-de/by-2-0 · bearbeitet");
+            screen.Q<Label>("credit").text = Text("Adapted imagery", "Luftbilder bearbeitet")
+                + "\nGeoSN · <a href=\"https://www.govdata.de/dl-de/by-2-0\">dl-de/by-2-0</a>\nBayerische Vermessungsverwaltung\n"
+                + "<a href=\"https://www.geodaten.bayern.de/\">www.geodaten.bayern.de</a> · "
+                + "<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>";
             view = Restore();
             store = new MapStore(Path.Combine(Application.persistentDataPath, "Map", "v1"), lifetime.Token);
             menu.style.display = DisplayStyle.None;
@@ -114,6 +121,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 cell.Dispose();
             }
             cells.Clear();
+            ClearPrevious();
             lifetime.Dispose();
             screen.style.display = DisplayStyle.None;
             menu.style.display = DisplayStyle.Flex;
@@ -174,13 +182,20 @@ namespace Slothsoft.SnowGlobe.Map {
                 var fix = await MapLocation.Locate(request.Token);
                 request.Token.ThrowIfCancellationRequested();
                 if (fix.status == MapLocation.Status.Found) {
+                    // A cached centre works offline. A 404 keeps the current map usable.
+                    var centre = view.TileAt(fix.east, fix.north);
+                    var photo = await store.Photo(centre, view.tileSize, request.Token);
+                    request.Token.ThrowIfCancellationRequested();
+                    if (photo == null) {
+                        Message(Text("No map coverage here.", "Hier gibt es keine Kartendaten."));
+                        return;
+                    }
+                    ClearPrevious();
                     location = fix;
                     view.east = fix.east;
                     view.north = fix.north;
                     Changed();
                     Message(Text($"Accuracy ±{fix.accuracy:0} m", $"Genauigkeit ±{fix.accuracy:0} m"));
-                } else if (fix.status == MapLocation.Status.Outside) {
-                    Message(Text("Outside the Saxony map.", "Außerhalb der Sachsenkarte."));
                 } else if (fix.status == MapLocation.Status.Disabled) {
                     Message(Text("Turn on device location.", "Standort am Gerät aktivieren."));
                 } else {
@@ -191,6 +206,10 @@ namespace Slothsoft.SnowGlobe.Map {
             } catch (AndroidJavaException) {
                 if (!token.IsCancellationRequested) {
                     Message(Text("Location unavailable.", "Standort nicht verfügbar."));
+                }
+            } catch (Exception) {
+                if (!token.IsCancellationRequested && lookup?.IsCancellationRequested != true) {
+                    Message(Text("Map unavailable. Try again.", "Karte nicht verfügbar. Erneut versuchen."));
                 }
             } finally {
                 lookup = null;
@@ -272,6 +291,21 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Change(Vector2 from, Vector2 to, float zoom) {
+            if (zoom == 1) {
+                loadedArea = null;
+            } else if (loadedArea == null && cells.Count > 0) {
+                var tiles = view.Visible(viewport.contentRect.size);
+                bool complete = true;
+                foreach (var cell in cells.Values) {
+                    if (cell.state != State.Ready) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) {
+                    loadedArea = new RectInt(tiles.min * grid, tiles.size * grid);
+                }
+            }
             view.Move(viewport.contentRect.size, from, to, zoom);
             Changed();
         }
@@ -285,6 +319,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Resize(GeometryChangedEvent e) {
+            loadedArea = null;
             var safe = Screen.safeArea;
             float factor = e.newRect.height / Mathf.Max(1, Screen.height);
             screen.style.paddingTop = (Screen.height - safe.yMax) * factor;
@@ -300,12 +335,29 @@ namespace Slothsoft.SnowGlobe.Map {
             Pump();
         }
 
+        void ClearPrevious() {
+            foreach (var cell in previous.Values) {
+                cell.Dispose();
+            }
+            previous.Clear();
+            loadedArea = null;
+        }
+
+        static void Position(Cell cell, Rect rect) {
+            var style = cell.image.style;
+            style.left = rect.x;
+            style.top = rect.y;
+            style.width = rect.width;
+            style.height = rect.height;
+        }
+
         void LayoutTiles() {
             Vector2 size = viewport.contentRect.size;
             if (!(size.x > 0 && size.y > 0)) {
                 return;
             }
             var visible = view.Visible(size);
+            display.Preview(view, size, loadedArea);
             removed.Clear();
             foreach (var entry in cells) {
                 if (grid != view.tileSize || !visible.Contains(entry.Key)) {
@@ -313,32 +365,49 @@ namespace Slothsoft.SnowGlobe.Map {
                 }
             }
             foreach (var key in removed) {
-                cells[key].Dispose();
+                var cell = cells[key];
+                if (cell.state == State.Ready && (grid != view.tileSize || loadedArea.HasValue)) {
+                    previous.Add((key, grid), cell);
+                } else {
+                    cell.Dispose();
+                }
                 cells.Remove(key);
+            }
+            expired.Clear();
+            foreach (var entry in previous) {
+                var rect = display.Bounds(entry.Key.key, size, entry.Key.grid);
+                if (!loadedArea.HasValue && !rect.Overlaps(viewport.contentRect)) {
+                    expired.Add(entry.Key);
+                } else {
+                    Position(entry.Value, rect);
+                }
+            }
+            foreach (var key in expired) {
+                previous[key].Dispose();
+                previous.Remove(key);
             }
             grid = view.tileSize;
             foreach (var key in visible.allPositionsWithin) {
                 if (!cells.TryGetValue(key, out var cell)) {
-                    cell = new Cell();
+                    if (previous.Remove((key, grid), out cell)) {
+                        cell.image.BringToFront();
+                    } else {
+                        cell = new Cell();
+                        cell.image.AddToClassList("map-tile");
+                        viewport.Add(cell.image);
+                    }
                     cells.Add(key, cell);
-                    cell.image.AddToClassList("map-tile");
-                    viewport.Add(cell.image);
                 }
-                var rect = view.Bounds(key, size);
-                var style = cell.image.style;
-                style.left = rect.x;
-                style.top = rect.y;
-                style.width = rect.width;
-                style.height = rect.height;
+                Position(cell, display.Bounds(key, size, grid));
             }
 
-            double units = view.MetresPerPoint(size);
+            double units = display.MetresPerPoint(size);
             if (location is { } fix) {
-                marker.style.left = (float)(size.x * 0.5 + (fix.east - view.east) / units);
-                marker.style.top = (float)(size.y * 0.5 - (fix.north - view.north) / units);
+                marker.style.left = (float)(size.x * 0.5 + (fix.east - display.east) / units);
+                marker.style.top = (float)(size.y * 0.5 - (fix.north - display.north) / units);
                 marker.style.display = DisplayStyle.Flex;
             }
-            int metres = view.ScaleMetres(size);
+            int metres = display.ScaleMetres(size);
             scale.style.width = (float)(metres / units);
             if (metres != scaleMetres) {
                 scaleMetres = metres;
@@ -396,6 +465,14 @@ namespace Slothsoft.SnowGlobe.Map {
                 loading++;
                 Load(next, cells[next]);
             }
+            if (loading == 0 && (loadedArea.HasValue || previous.Count > 0)) {
+                if (failed == 0) {
+                    ClearPrevious();
+                } else {
+                    loadedArea = null;
+                }
+                LayoutTiles();
+            }
             retry.style.display = failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             retry.text = Text("Retry", "Erneut");
             status.text = loading > 0 ? Text("Loading map…", "Karte lädt…")
@@ -418,7 +495,6 @@ namespace Slothsoft.SnowGlobe.Map {
                 token.ThrowIfCancellationRequested();
                 if (bytes == null) {
                     cell.state = State.Empty;
-                    cell.image.AddToClassList("empty");
                     return;
                 }
                 texture = new Texture2D(2, 2, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
