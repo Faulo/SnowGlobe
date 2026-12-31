@@ -23,13 +23,9 @@ public final class Installer extends BroadcastReceiver {
     private static final String BUILD = "net.slothsoft.snowglobe.build";
     private static volatile String status = "idle";
 
-    public static String installedBuild(Activity activity) throws PackageManager.NameNotFoundException {
-        return activity.getPackageManager().getApplicationInfo(activity.getPackageName(), PackageManager.GET_META_DATA)
+    public static String installedBuild(Context context) throws PackageManager.NameNotFoundException {
+        return context.getPackageManager().getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA)
             .metaData.getString(BUILD);
-    }
-
-    public static String downloadPath(Activity activity) {
-        return new File(activity.getCacheDir(), "SnowGlobe.apk").getAbsolutePath();
     }
 
     public static boolean canInstall(Activity activity) {
@@ -45,10 +41,9 @@ public final class Installer extends BroadcastReceiver {
         return status;
     }
 
-    public static void install(Activity activity, String expectedBuild, long size) {
+    static void install(Activity activity, File file, String expectedBuild, long size) {
         status = "checking";
         Context context = activity.getApplicationContext();
-        File file = new File(downloadPath(activity));
         new Thread(() -> {
             try {
                 if (file.length() != size || !matches(context, file, expectedBuild)) {

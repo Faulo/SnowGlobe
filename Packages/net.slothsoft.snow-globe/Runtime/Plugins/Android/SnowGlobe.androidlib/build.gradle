@@ -1,5 +1,10 @@
 apply plugin: 'com.android.library'
 
+dependencies {
+    implementation 'androidx.work:work-runtime:2.10.5'
+    testImplementation 'junit:junit:4.13.2'
+}
+
 android {
     namespace 'net.slothsoft.snowglobe.updates'
     compileSdk 36

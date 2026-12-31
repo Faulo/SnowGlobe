@@ -8,6 +8,8 @@ Open **Docs** for the game design and technical notes. In the repository, start 
 
 ## Run the prototype
 
+Develop on `develop`. Reserve `main` for milestone releases. Switch to `develop` on your phone to receive ongoing updates.
+
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.31f1. The menu starts offline. Select **Check for updates** to query the [public APK index](https://daniel-schulz.slothsoft.net/Games/SnowGlobe/Builds). Local runs show `main / Local`. Installation is available on Android.
 
 On a phone, install the latest public APK of `net.slothsoft.snowglobe`. If you installed a debug-signed prototype (main #19–21 or develop #1–2), uninstall it once before installing the studio-signed build. Uninstalling clears local app data. The menu shows the installed branch and Jenkins number. Select the other branch to switch explicitly. See [Android distribution](Documentation/Technical.Android.md) for signing, installer permissions and verification.
@@ -21,7 +23,7 @@ Keep SnowGlobe C# and code-related assets in the embedded [SnowGlobe package](Pa
 | `Runtime` | `Slothsoft.SnowGlobe` |
 | `Runtime/Menu` | UI Toolkit layout and menu controller |
 | `Runtime/Updates` | Build selection and Android calls |
-| `Runtime/Plugins/Android` | Native installer library and APK build identity |
+| `Runtime/Plugins/Android` | Background APK downloads, notifications, installer and build identity |
 | `Runtime/Entities` | `Slothsoft.SnowGlobe.Entities` |
 | `Runtime/Player` | `Slothsoft.SnowGlobe.Player` |
 | `Models` | Assets that implement behavior alongside the code, such as animator controllers |

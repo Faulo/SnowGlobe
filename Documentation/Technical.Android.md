@@ -4,7 +4,7 @@
 
 ## Player flow
 
-Install a menu build once from a public APK. The old Unity template builds through main #18 have a different application ID. They cannot update into SnowGlobe. The menu uses German when Android reports German and English otherwise. Startup never contacts the website.
+Install a menu build once from a public APK. Use `develop` for ongoing work and `main` for milestone releases. The old Unity template builds through main #18 have a different application ID. They cannot update into SnowGlobe. The menu uses German when Android reports German and English otherwise. Startup checks local transfer state. Only an explicitly requested download can resume automatically.
 
 - **Check for updates** (*Nach Updates suchen*) offers the newest build of the installed branch if its number is higher. If that branch is missing or already current, stay in the menu.
 - **Switch branch** (*Branch wechseln*) lets the player explicitly choose another branch, initially `main` or `develop`. Show the destination branch and build before downloading its latest compatible APK. Switching back must work even when the destination has a lower Jenkins build number.
@@ -37,9 +37,16 @@ Jenkins can use either Linux Unity agent. The shared Unity library archives `int
 
 - **Check.** For a normal update, require a strictly higher build number on the installed branch. Only an explicit switch may choose another branch. Never fall back to another branch when no build is available.
 - **Permission.** The app declares `REQUEST_INSTALL_PACKAGES`. On API 26 and later, [canRequestPackageInstalls](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()) determines whether to offer Android settings. The browser and the game are separate [installation sources](https://developer.android.com/distribute/marketing-tools/alternative-distribution). Check supervision settings and [developer verification requirements](https://developer.android.com/developer-verification) with an adult.
-- **Download.** Confirm the destination and file size. Unity streams into private cache with `DownloadHandlerFile`. Cancel to abort. The Java bridge checks the byte count, package ID, version code, signer and exact branch/build on a worker thread. It removes the temporary file after staging or rejection.
+- **Download.** Confirm the destination and file size. On Android 13 and later, SnowGlobe asks once for notification permission. Declining leaves the menu usable. Switch apps or lock the phone while downloading. Reopen SnowGlobe or tap the notification to see progress or choose **Install**. **Cancel** discards the file.
+- **Verify.** Only a foreground tap on **Install** starts verification. The Java bridge checks the byte count, package ID, version code, signer and exact branch/build on a worker thread. It removes the temporary file after staging or rejection.
 - **Install.** Android's [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller) verifies the package and asks for confirmation. Android can close the game during replacement. Reopen SnowGlobe and check the installed build shown under the title.
 - **Future saves.** Save progress before replacement. Test older builds against newer save data before sharing saves across branches. Use separate save slots if the formats diverge.
+
+## Background transfers
+
+Unity fetches the index. The embedded Android library schedules one connected [WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent) job for the selected APK. On API 31 and up, request expedited execution with a fallback to ordinary scheduling. Android may defer or interrupt work. Transient errors use WorkManager backoff with up to four retries. After a force stop, reopen the app to let Android reschedule work.
+
+The menu looks up the saved work ID when enabled. It never schedules a second download on resume. The worker stores a partial file under that ID in private storage excluded from backups. A strong ETag permits a range request with `If-Range`. Append only on a matching 206 response with the expected range and ETag. A full 200 response replaces the partial file. Reject redirects. A changed installed build invalidates the pending offer.
 
 ## Device test
 
@@ -53,7 +60,7 @@ Jenkins can use either Linux Unity agent. The shared Unity library archives `int
 | develop #81 | main #12 | Cancel a switch to main | Keep develop #81 and follow develop |
 | main #12 | develop #82 only | Check | Report main unavailable and keep main #12 |
 
-Repeat with a corrupt download, wrong signer, mismatched branch, and interrupted transfer. Each failure should leave the current game usable and allow a retry.
+Repeat with a corrupt download, wrong signer and mismatched branch. Each failure should leave the current game usable and allow a retry. Send the app to the background during download, reopen from the notification, interrupt the network, restart the process and cancel a partial download. Confirm **Install** appears only after completion and Android prompts only on request. Repeat without notification permission.
 
 ### Emulator setup
 

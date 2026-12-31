@@ -28,7 +28,7 @@ Our first player is a ten-year-old girl who wants to learn to snowboard. *1080°
 | [World](Feature.World.md) | Map selection, optional current location, streamed Earth geometry, deep snow, and tracks | Data source, rideable starts, and how to cross flat ground |
 | [Art and sound](Feature.Presentation.md) | Point-filtered textures, a common palette, expressive snow sounds in FMOD, and no music | Avatar source, pixel scale, and sound assets |
 | [Learning and language](Feature.Riding.md#learning-through-play) | Minimal text in English and German | When a hint helps and how to select the initial language |
-| [Prototype updates](Technical.Android.md) | **Check for updates** follows the installed branch. Switch explicitly between `main` and `develop` | Save compatibility and confirmation on the target phone |
+| [Prototype updates](Technical.Android.md) | Background downloads follow the installed branch. Switch explicitly between `main` milestones and `develop` | Save compatibility across branches |
 
 ## Proposed first playtest
 
