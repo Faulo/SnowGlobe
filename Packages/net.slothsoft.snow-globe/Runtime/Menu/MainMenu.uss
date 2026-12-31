@@ -92,7 +92,103 @@ Button {
     margin-top: 8px;
 }
 
-#action:active, #cancel:active, #branches Button:active {
+#explore {
+    background-color: #232e69;
+    color: #fffaf0;
+    margin-bottom: 6px;
+}
+
+#map {
+    display: none;
+    flex-grow: 1;
+    justify-content: space-between;
+    background-color: #10193b;
+    overflow: hidden;
+}
+
+#viewport {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.map-tile {
+    position: absolute;
+    background-color: #17234a;
+}
+
+.map-tile.empty {
+    background-color: #10193b;
+}
+
+#map-bar, #map-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: 14px;
+}
+
+#map-footer {
+    align-items: flex-end;
+}
+
+.map-button, #map-status, #legend {
+    background-color: rgba(8, 14, 53, 0.92);
+    border-radius: 12px;
+    color: #fffaf0;
+    -unity-font-style: bold;
+    padding: 0 14px;
+    font-size: 16px;
+}
+
+#map-status {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    font-size: 13px;
+    margin-left: 6px;
+    padding: 8px 10px;
+    color: #d3e2ff;
+    flex-shrink: 1;
+}
+
+#retry {
+    display: none;
+    margin-left: 6px;
+    font-size: 14px;
+    color: #ffbe76;
+}
+
+#zoom Button {
+    width: 52px;
+    height: 52px;
+    margin-top: 6px;
+    padding: 0;
+    font-size: 28px;
+}
+
+#legend {
+    padding: 9px 12px;
+    align-items: flex-start;
+}
+
+#scale {
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    border-bottom-width: 2px;
+    border-bottom-color: #fffaf0;
+    padding-bottom: 2px;
+}
+
+#credit {
+    font-size: 11px;
+    margin-top: 4px;
+    color: #b7d1ff;
+}
+
+#action:active, #cancel:active, #explore:active, #map Button:active, #branches Button:active {
     background-color: #ff9766;
     color: #10153d;
 }

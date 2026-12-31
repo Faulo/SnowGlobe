@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Slothsoft.SnowGlobe.Map;
 using Slothsoft.SnowGlobe.Updates;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -16,6 +17,9 @@ namespace Slothsoft.SnowGlobe.Menu {
         Button develop;
         Button action;
         Button cancel;
+        Button explore;
+        Button back;
+        MapView map;
         VisualElement branches;
         AndroidInstaller installer;
         string installedBranch;
@@ -49,6 +53,12 @@ namespace Slothsoft.SnowGlobe.Menu {
             develop = root.Q<Button>("develop");
             action = root.Q<Button>("action");
             cancel = root.Q<Button>("cancel");
+            explore = root.Q<Button>("explore");
+            back = root.Q<Button>("back");
+            explore.text = Text("Explore map", "Karte öffnen");
+            back.text = Text("Menu", "Menü");
+            explore.clicked += OpenMap;
+            back.clicked += CloseMap;
             cancel.text = Text("Cancel", "Abbrechen");
             main.clicked += SelectMain;
             develop.clicked += SelectDevelop;
@@ -62,6 +72,9 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnDisable() {
+            explore.clicked -= OpenMap;
+            back.clicked -= CloseMap;
+            CloseMap();
             main.clicked -= SelectMain;
             develop.clicked -= SelectDevelop;
             action.clicked -= Proceed;
@@ -71,6 +84,23 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnDestroy() => installer?.Dispose();
+
+        void OpenMap() {
+            if (map == null) {
+                map = new MapView(document.rootVisualElement);
+            }
+        }
+
+        void CloseMap() {
+            map?.Dispose();
+            map = null;
+        }
+
+        void OnApplicationPause(bool paused) {
+            if (paused) {
+                map?.Save();
+            }
+        }
 
         void SelectMain() => Select("main");
         void SelectDevelop() => Select("develop");
@@ -96,6 +126,7 @@ namespace Slothsoft.SnowGlobe.Menu {
             action.style.display = button == null ? DisplayStyle.None : DisplayStyle.Flex;
             cancel.style.display = cancellable ? DisplayStyle.Flex : DisplayStyle.None;
             branches.style.display = !cancellable && button != null ? DisplayStyle.Flex : DisplayStyle.None;
+            explore.style.display = branches.style.display;
         }
 
         void Cancel() {

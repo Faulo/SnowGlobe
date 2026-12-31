@@ -6,6 +6,7 @@
             <ui:Label name="installed" />
         </ui:VisualElement>
         <ui:VisualElement name="controls">
+            <ui:Button name="explore" />
             <ui:Label name="status" />
             <ui:VisualElement name="branches">
                 <ui:Button name="main" text="main" />
@@ -13,6 +14,24 @@
             </ui:VisualElement>
             <ui:Button name="action" />
             <ui:Button name="cancel" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="map">
+        <ui:VisualElement name="viewport" />
+        <ui:VisualElement name="map-bar" picking-mode="Ignore">
+            <ui:Button name="back" class="map-button" />
+            <ui:Label name="map-status" picking-mode="Ignore" />
+            <ui:Button name="retry" class="map-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="map-footer" picking-mode="Ignore">
+            <ui:VisualElement name="legend" picking-mode="Ignore">
+                <ui:Label name="scale" picking-mode="Ignore" />
+                <ui:Label name="credit" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="zoom">
+                <ui:Button name="zoom-in" text="+" class="map-button" />
+                <ui:Button name="zoom-out" text="−" class="map-button" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
