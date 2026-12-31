@@ -1,0 +1,10 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'net.slothsoft.snowglobe.updates'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 25
+    }
+}

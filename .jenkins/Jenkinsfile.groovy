@@ -15,8 +15,17 @@ pipeline {
             steps {
                 script {
                     def unityConfig = readProperties file: '.jenkins/unityProject.properties'
+                    if (env.BRANCH_NAME in ['main', 'develop']) {
+                        def manifest = 'Packages/net.slothsoft.snow-globe/Runtime/Plugins/Android/SnowGlobe.androidlib/src/main/AndroidManifest.xml'
+                        def source = readFile(file: manifest)
+                        def stamped = source.replace('android:value="main/0"', "android:value=\"${env.BRANCH_NAME}/${env.BUILD_NUMBER}\"")
+                        if (source == stamped) {
+                            error 'Missing SnowGlobe build marker'
+                        }
+                        writeFile file: manifest, text: stamped
+                        env.PUBLISH_ANDROID = unityConfig.BUILD_FOR_ANDROID
+                    }
                     unityProject(unityConfig)
-                    env.PUBLISH_ANDROID = unityConfig.BUILD_FOR_ANDROID
                 }
             }
         }
