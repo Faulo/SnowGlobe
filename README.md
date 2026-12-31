@@ -12,7 +12,9 @@ Develop on `develop`. Reserve `main` for milestone releases. Switch to `develop`
 
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.31f1. The menu starts offline. Select **Check for updates** to query the [public APK index](https://daniel-schulz.slothsoft.net/Games/SnowGlobe/Builds). Local runs show `main / Local`. Installation is available on Android.
 
-Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwiesenthal in Saxony. Drag with one finger to pan, tap **+** or **−** to zoom, and tap **Menu** to go back. Pinch zoom and the Editor mouse wheel also work. Reopening the map restores the last view and reads previously loaded photos and metadata from the device. New areas need a connection. See [map streaming and storage](Documentation/Technical.World.md).
+Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwiesenthal in Saxony. Drag with one finger to pan and tap **+** or **−** to zoom from an 8 m view to an 8.5 km overview. Pinch zoom and the Editor mouse wheel also work. Tap **You are here** (**Mein Standort**) on Android to request a single location fix. The blue dot marks that fix until you leave the map or request another one. Tap **Menu** to go back.
+
+The map restores the last view and reuses photos stored on the device. New areas and previously unseen detail levels need a connection. See [map streaming and storage](Documentation/Technical.World.md).
 
 On a phone, install the latest public APK of `net.slothsoft.snowglobe`. If you installed a debug-signed prototype (main #19–21 or develop #1–2), uninstall it once before installing the studio-signed build. Uninstalling clears local app data. The menu shows the installed branch and Jenkins number. Select the other branch to switch explicitly. See [Android distribution](Documentation/Technical.Android.md) for signing, installer permissions and verification.
 

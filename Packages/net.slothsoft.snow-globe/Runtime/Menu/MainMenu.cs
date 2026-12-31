@@ -98,7 +98,7 @@ namespace Slothsoft.SnowGlobe.Menu {
 
         void OnApplicationPause(bool paused) {
             if (paused) {
-                map?.Save();
+                map?.Pause();
             }
         }
 

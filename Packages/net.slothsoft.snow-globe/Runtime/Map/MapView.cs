@@ -17,6 +17,12 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly Button zoomIn;
         readonly Button zoomOut;
         readonly Button retry;
+        readonly Button locate;
+        readonly VisualElement marker;
+        readonly Label locationMessage;
+        readonly IVisualElementScheduledItem hideMessage;
+        CancellationTokenSource lookup;
+        MapLocation.Fix? location;
         readonly Label status;
         readonly Label scale;
         readonly MapViewport view;
@@ -32,6 +38,7 @@ namespace Slothsoft.SnowGlobe.Map {
         bool moving;
         bool dirty;
         int scaleMetres;
+        int grid;
 
         enum State { Waiting, Loading, Ready, Empty, Failed }
 
@@ -59,6 +66,12 @@ namespace Slothsoft.SnowGlobe.Map {
             zoomIn = screen.Q<Button>("zoom-in");
             zoomOut = screen.Q<Button>("zoom-out");
             retry = screen.Q<Button>("retry");
+            locate = screen.Q<Button>("locate");
+            marker = screen.Q("location-marker");
+            locationMessage = screen.Q<Label>("location-message");
+            hideMessage = screen.schedule.Execute(() => locationMessage.style.display = DisplayStyle.None);
+            ResetLocationButton();
+            marker.style.display = DisplayStyle.None;
             status = screen.Q<Label>("map-status");
             scale = screen.Q<Label>("scale");
             screen.Q<Label>("credit").text = Text("GeoSN · dl-de/by-2-0 · adapted", "GeoSN · dl-de/by-2-0 · bearbeitet");
@@ -69,6 +82,7 @@ namespace Slothsoft.SnowGlobe.Map {
             zoomIn.clicked += ZoomIn;
             zoomOut.clicked += ZoomOut;
             retry.clicked += Retry;
+            locate.clicked += Locate;
             viewport.RegisterCallback<GeometryChangedEvent>(Resize);
             viewport.RegisterCallback<PointerDownEvent>(Down);
             viewport.RegisterCallback<PointerMoveEvent>(Move);
@@ -82,10 +96,13 @@ namespace Slothsoft.SnowGlobe.Map {
         public void Dispose() {
             Save();
             settle.Pause();
+            hideMessage.Pause();
+            locationMessage.style.display = DisplayStyle.None;
             lifetime.Cancel();
             zoomIn.clicked -= ZoomIn;
             zoomOut.clicked -= ZoomOut;
             retry.clicked -= Retry;
+            locate.clicked -= Locate;
             viewport.UnregisterCallback<GeometryChangedEvent>(Resize);
             viewport.UnregisterCallback<PointerDownEvent>(Down);
             viewport.UnregisterCallback<PointerMoveEvent>(Move);
@@ -114,12 +131,79 @@ namespace Slothsoft.SnowGlobe.Map {
             return new MapViewport();
         }
 
-        public void Save() {
+        public void Pause() {
+            lookup?.Cancel();
+            Save();
+        }
+
+        void Save() {
             if (dirty) {
                 PlayerPrefs.SetString(VIEW, JsonUtility.ToJson(view));
                 PlayerPrefs.Save();
                 dirty = false;
             }
+        }
+
+        void ResetLocationButton() {
+            locate.text = Text("You are here", "Mein Standort");
+            locate.SetEnabled(true);
+        }
+
+        async void Locate() {
+            if (Application.platform != RuntimePlatform.Android) {
+                Message(Text("Location requires Android.", "Standort nur auf Android verfügbar."));
+                return;
+            }
+            locate.SetEnabled(false);
+            location = null;
+            marker.style.display = DisplayStyle.None;
+            locate.text = Text("Locating…", "Suche Standort…");
+            locationMessage.style.display = DisplayStyle.None;
+            var token = lifetime.Token;
+            try {
+                // The system permission dialog can itself pause Unity.
+                if (!await MapLocation.RequestPermission(token)) {
+                    if (!token.IsCancellationRequested) {
+                        Message(Text("Allow location in app settings.", "Standort in den App-Einstellungen erlauben."));
+                    }
+                    return;
+                }
+                token.ThrowIfCancellationRequested();
+                using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
+                lookup = request;
+                var fix = await MapLocation.Locate(request.Token);
+                request.Token.ThrowIfCancellationRequested();
+                if (fix.status == MapLocation.Status.Found) {
+                    location = fix;
+                    view.east = fix.east;
+                    view.north = fix.north;
+                    Changed();
+                    Message(Text($"Accuracy ±{fix.accuracy:0} m", $"Genauigkeit ±{fix.accuracy:0} m"));
+                } else if (fix.status == MapLocation.Status.Outside) {
+                    Message(Text("Outside the Saxony map.", "Außerhalb der Sachsenkarte."));
+                } else if (fix.status == MapLocation.Status.Disabled) {
+                    Message(Text("Turn on device location.", "Standort am Gerät aktivieren."));
+                } else {
+                    Message(Text("No location fix. Try again.", "Kein Standort. Erneut versuchen."));
+                }
+            } catch (OperationCanceledException) {
+                // App paused or the map closed during lookup.
+            } catch (AndroidJavaException) {
+                if (!token.IsCancellationRequested) {
+                    Message(Text("Location unavailable.", "Standort nicht verfügbar."));
+                }
+            } finally {
+                lookup = null;
+                if (!token.IsCancellationRequested) {
+                    ResetLocationButton();
+                }
+            }
+        }
+
+        void Message(string text) {
+            locationMessage.text = text;
+            locationMessage.style.display = DisplayStyle.Flex;
+            hideMessage.ExecuteLater(5000);
         }
 
         void Down(PointerDownEvent e) {
@@ -189,6 +273,10 @@ namespace Slothsoft.SnowGlobe.Map {
 
         void Change(Vector2 from, Vector2 to, float zoom) {
             view.Move(viewport.contentRect.size, from, to, zoom);
+            Changed();
+        }
+
+        void Changed() {
             moving = true;
             dirty = true;
             LayoutTiles();
@@ -220,7 +308,7 @@ namespace Slothsoft.SnowGlobe.Map {
             var visible = view.Visible(size);
             removed.Clear();
             foreach (var entry in cells) {
-                if (!visible.Contains(entry.Key)) {
+                if (grid != view.tileSize || !visible.Contains(entry.Key)) {
                     removed.Add(entry.Key);
                 }
             }
@@ -228,6 +316,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 cells[key].Dispose();
                 cells.Remove(key);
             }
+            grid = view.tileSize;
             foreach (var key in visible.allPositionsWithin) {
                 if (!cells.TryGetValue(key, out var cell)) {
                     cell = new Cell();
@@ -244,18 +333,22 @@ namespace Slothsoft.SnowGlobe.Map {
             }
 
             double units = view.MetresPerPoint(size);
-            int metres = units * 100 >= 100 ? 100 : units * 100 >= 50 ? 50 : units * 100 >= 20 ? 20 : 10;
+            if (location is { } fix) {
+                marker.style.left = (float)(size.x * 0.5 + (fix.east - view.east) / units);
+                marker.style.top = (float)(size.y * 0.5 - (fix.north - view.north) / units);
+                marker.style.display = DisplayStyle.Flex;
+            }
+            int metres = view.ScaleMetres(size);
             scale.style.width = (float)(metres / units);
             if (metres != scaleMetres) {
                 scaleMetres = metres;
-                scale.text = $"{metres} m";
+                scale.text = metres >= 1000 ? $"{metres / 1000} km" : $"{metres} m";
             }
-            zoomIn.SetEnabled(view.span > 80);
-            zoomOut.SetEnabled(view.span < 850);
+            zoomIn.SetEnabled(view.span > MapViewport.MIN_SPAN);
+            zoomOut.SetEnabled(view.span < MapViewport.MAX_SPAN);
         }
 
         void Retry() {
-            store.Retry();
             foreach (var cell in cells.Values) {
                 if (cell.state == State.Failed) {
                     cell.state = State.Waiting;
@@ -289,8 +382,8 @@ namespace Slothsoft.SnowGlobe.Map {
                     if (entry.Value.state != State.Waiting) {
                         continue;
                     }
-                    double dx = (entry.Key.x + 0.5) * MapViewport.TILE - view.east;
-                    double dy = (entry.Key.y + 0.5) * MapViewport.TILE - view.north;
+                    double dx = (entry.Key.x + 0.5) * grid - view.east;
+                    double dy = (entry.Key.y + 0.5) * grid - view.north;
                     double distance = dx * dx + dy * dy;
                     if (distance < best) {
                         best = distance;
@@ -321,7 +414,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 // Cached coverage holes and errors can complete synchronously inside Pump.
                 await Task.Yield();
                 token.ThrowIfCancellationRequested();
-                var bytes = await store.Photo(key, token);
+                var bytes = await store.Photo(key, grid, token);
                 token.ThrowIfCancellationRequested();
                 if (bytes == null) {
                     cell.state = State.Empty;
@@ -330,7 +423,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 }
                 texture = new Texture2D(2, 2, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
                 if (!texture.LoadImage(bytes, true) || texture.width != 512 || texture.height != 512) {
-                    store.DiscardPhoto(key);
+                    store.DiscardPhoto(key, grid);
                     throw new InvalidDataException("Invalid aerial texture.");
                 }
                 cell.image.image = texture;

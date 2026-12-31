@@ -135,7 +135,7 @@ Button {
     align-items: flex-end;
 }
 
-.map-button, #map-status, #legend {
+.map-button, #map-status, #legend, #location-message {
     background-color: rgba(8, 14, 53, 0.92);
     border-radius: 12px;
     color: #fffaf0;
@@ -144,7 +144,7 @@ Button {
     font-size: 16px;
 }
 
-#map-status {
+#map-status, #location-message {
     -unity-text-align: middle-center;
     white-space: normal;
     font-size: 13px;
@@ -152,6 +152,34 @@ Button {
     padding: 8px 10px;
     color: #d3e2ff;
     flex-shrink: 1;
+}
+
+#map-info {
+    align-items: flex-start;
+    flex-shrink: 1;
+    margin-right: 6px;
+}
+
+#locate {
+    margin-bottom: 6px;
+}
+
+#location-message {
+    display: none;
+    margin: 0 0 6px 0;
+    max-width: 100%;
+}
+
+#location-marker {
+    display: none;
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    translate: -50% -50%;
+    background-color: #1762ef;
+    border-color: white;
+    border-width: 3px;
+    border-radius: 9px;
 }
 
 #retry {

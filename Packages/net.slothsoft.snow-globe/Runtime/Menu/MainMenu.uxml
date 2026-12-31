@@ -18,15 +18,20 @@
     </ui:VisualElement>
     <ui:VisualElement name="map">
         <ui:VisualElement name="viewport" />
+        <ui:VisualElement name="location-marker" picking-mode="Ignore" />
         <ui:VisualElement name="map-bar" picking-mode="Ignore">
             <ui:Button name="back" class="map-button" />
             <ui:Label name="map-status" picking-mode="Ignore" />
             <ui:Button name="retry" class="map-button" />
         </ui:VisualElement>
         <ui:VisualElement name="map-footer" picking-mode="Ignore">
-            <ui:VisualElement name="legend" picking-mode="Ignore">
-                <ui:Label name="scale" picking-mode="Ignore" />
-                <ui:Label name="credit" picking-mode="Ignore" />
+            <ui:VisualElement name="map-info" picking-mode="Ignore">
+                <ui:Label name="location-message" picking-mode="Ignore" />
+                <ui:Button name="locate" class="map-button" />
+                <ui:VisualElement name="legend" picking-mode="Ignore">
+                    <ui:Label name="scale" picking-mode="Ignore" />
+                    <ui:Label name="credit" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="zoom">
                 <ui:Button name="zoom-in" text="+" class="map-button" />

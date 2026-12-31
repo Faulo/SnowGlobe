@@ -34,6 +34,10 @@ Each style owns its family, weight and italic setting. Bind size inside the styl
 4. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
 5. Compare the result against the Figma prototype at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
 
+## Map
+
+The **You are here** button (**Mein Standort**) sits above the scale and credit, opposite **+** and **−**. While waiting, show **Locating…** and disable the button. Show lookup feedback above it so tile status stays visible. A blue dot with a white outline moves with the map and ignores pointer events. This shortcut still needs a matching Figma design.
+
 ## Main menu
 
 [Play the main menu](https://www.figma.com/proto/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?page-id=0-1&node-id=15-443&starting-point-node-id=15%3A443&scaling=scale-down) from the single [Android frame](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-443). Hold a button to check its pressed state. The [button components](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-289) own that feedback. [Update controls](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-49) changes the selection, prompt and available actions together. The installed build stays `main / Local` throughout the demo.

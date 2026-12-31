@@ -6,9 +6,13 @@
 
 Open **Explore map** on the main menu. The initial view is centred on Oberwiesenthal at 355500 E, 5587125 N in ETRS89 / UTM 33N. Drag to pan. A pinch or mouse wheel zooms around the point under the fingers or cursor. The buttons zoom around the centre. The map stays north up.
 
-The map uses the [production terrain service](https://snow-globe.slothsoft.net/Terrain). It waits briefly for movement to settle before loading newly visible tiles, starting near the centre with up to four visible tiles loading at a time. An uncached 2 km block can take a while to prepare. The client shares its metadata request across tiles and follows HTTP 202 retry intervals. Each 250 m square uses a 512 × 512 aerial photograph. The phone requests neither elevation nor building geometry for this test.
+The short edge spans 8 m to 8.5 km in portrait, with a 2.4 aspect ratio cap. The phone requests 512 × 512 JPEGs from the [production terrain service](https://snow-globe.slothsoft.net/Terrain?tile=352000_5584000&layer=photo&size=4000). The southwest tile ID and size in metres define the grid. At spans up to 240, 650, 1300, 2600, 5200 and 8500 m, the squares cover 100, 250, 500, 1000, 2000 and 4000 m respectively. The closest view magnifies the source pixels. The server caches images from the [GeoSN aerial service](https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest?SERVICE=WMS&REQUEST=GetCapabilities) separately from the terrain importer. The phone waits for gestures to settle and loads up to four visible photos at a time, starting near the centre.
 
-The app keeps block metadata and JPEGs in `Application.persistentDataPath/Map/v1`. Reopening a saved view requires no catalogue check or revalidation. The metadata pins each block to the revision first seen. Panning away releases textures from memory and leaves the files on disk. The cache currently has no size limit, automatic expiry or refresh. Clearing app data removes it. PlayerPrefs holds the last centre and zoom. Coordinates stay on the device apart from tile IDs sent to the server for missing data.
+The app keeps photos under `Application.persistentDataPath/Map/v1/photos` by grid size and coordinates. It also reads previously cached 250 m photos from the original block folders. New photos need no separate catalogue. Panning away releases textures and keeps files on disk. Neither cache has automatic expiry or a size limit. Clearing app data removes the phone cache.
+
+**You are here** requests foreground location on Android only after a tap. The player can grant approximate or precise access. A single lookup uses AndroidX LocationManagerCompat with a 30 second timeout. The app cancels the lookup on pause or map exit. The phone projects the fix into the map grid, keeps the zoom, marks the position for this visit and briefly shows the reported accuracy. A denied, failed or out-of-extent lookup leaves the view unchanged. The service extent is a rectangle, so some tiles near state borders have blank areas.
+
+The phone keeps the last centre and zoom in PlayerPrefs, including after a jump. It records no location history. The phone sends missing tile IDs and grid sizes to SnowGlobe. On a server cache miss, GeoSN sees the corresponding bounding box. Both can reveal the area viewed. Review this before testing with a child.
 
 To check offline behaviour, wait for the loading label to disappear, close the app, enable airplane mode and reopen the map. **Saved map** means this session has downloaded no photos. Pan into an uncached area and check that saved squares remain visible. Reconnect and use **Retry** to fill missing squares. The download count covers the current visit to the map.
 
@@ -28,8 +32,6 @@ The server converts GeoSN DGM1 to signed decimetres at 1 m cell centres. The pre
 The preview asks Farah for the first tile's block using `/Terrain?tile=355250_5587000`. When a block is missing, Farah queues a 2 km import. The preview waits according to the HTTP 202 response's `Retry-After` header, then pins all three layer downloads to the returned revision. Stopping the wait leaves the server job running. The worker downloads the corresponding GeoSN archives once per block.
 
 Credit GeoSN under [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) and identify the modifications when distributing the adapted data. See [GeoSN usage terms](https://www.geodaten.sachsen.de/rechtsgrundlagen-und-nutzungsbedingungen-4509.html). Android streaming, snow, collisions and semantic features such as water polygons remain future work.
-
-Use a manually selected coordinate first. For the optional current-location shortcut, propose a one-time foreground lookup. Avoid logging coordinates or retaining a location history. Review what location a tile request reveals to the provider before testing with a child.
 
 ## From map to ride
 
