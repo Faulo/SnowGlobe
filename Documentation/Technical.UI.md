@@ -12,23 +12,32 @@
 - Use component variants for states and alternate forms. Wire interactions between variants with **Change to** and use **Play** to review the flow. Keep a transition on the smallest component that owns everything it changes.
 - Treat every string as example text. Use realistic values to check line wrapping, including longer German labels.
 
+### Variables
+
+Use two local collections. Bind layers, components and Text Styles only to **Semantic** variables. Each semantic variable aliases one **Primitives** variable of the same type.
+
+- **Primitives** holds literal values. Keep all 19 colors from [Snowfall by 🍄dots🍄](https://lospec.com/palette-list/snowfall) in `Snowfall`, numbered in palette order, including unused swatches. Group numeric values in `Length` by increasing size. An underscore marks the decimal point, so `Length/13_85` means 13.85 reference pixels.
+- **Semantic** groups variables by purpose under `Color`, `Size`, `Typography`, `Spacing`, `Radius`, `Stroke` and `Shadow`. Group colors by role within `Color`. Keep separate roles even when they share a primitive.
+
+For example, the primary button uses `Color/Action/fill`, which aliases `Snowfall/13-peach`. Its pressed variant uses `Color/Pressed/fill`, which aliases `Snowfall/12-tangerine`. To recolor just the primary action, change its semantic alias. Leave the palette intact.
+
 ### Typography
 
 Choose a Text Style by the layer's role. Apply it in the source component so instances inherit it. To change the typeface for a role, open **Local styles → Text styles**, edit the style and choose an available family and face in the font picker. For example, edit `Title` to try a new logo font without changing the buttons.
 
 | Text Style | Main menu use | Size variable |
 | --- | --- | --- |
-| `Title` | Game name (`title`) | `font-title-size` |
-| `Subtitle` | Installed branch and build (`installed`) | `font-installed-size` |
-| `Body` | Prompts and update messages (`status`) | `font-status-size` |
-| `Button` | Branch choices, Explore map and Cancel | `font-button-size` |
-| `Button/Primary` | Primary action at each update step | `font-action-size` |
+| `Title` | Game name (`title`) | `Typography/font-title-size` |
+| `Subtitle` | Installed branch and build (`installed`) | `Typography/font-installed-size` |
+| `Body` | Prompts and update messages (`status`) | `Typography/font-status-size` |
+| `Button` | Branch choices, Explore map and Cancel | `Typography/font-button-size` |
+| `Button/Primary` | Primary action at each update step | `Typography/font-action-size` |
 
-Each style owns its family, weight and italic setting. Bind size inside the style and use `heading-tracking` for letter spacing in `Title` and `Subtitle`. Keep color and shadow bindings on the layers so selected and pressed states can share the same typography. After changing a face, check the German labels, build numbers and progress text at phone size.
+Each style owns its family, weight and italic setting. Bind size inside the style and use `Typography/heading-tracking` for letter spacing in `Title` and `Subtitle`. Keep color and shadow bindings on the layers so selected and pressed states can share the same typography. After changing a face, check the German labels, build numbers and progress text at phone size.
 
 ## Build in Unity
 
-1. Import the Figma variables as-is. Preserve each name exactly, along with its type, value and any alias relationships. Keep screen scaling separate from the imported values.
+1. Import both collections. Preserve each variable's full Figma path, type, value and alias target. Use its Web code syntax for USS references, such as `var(--color-action)` for `Color/Action/fill`. Keep screen scaling separate from the imported values.
 2. Import Text Styles by their full names, including `Button/Primary`. Map each role to a reusable USS class and resolve its face to a Unity font asset. Preserve size and spacing references to the imported variables. Report missing faces or glyphs. The styles replace the former `font-family`, `font-style` and `font-title-style` strings.
 3. Convert the screen's content nodes to UI Toolkit UXML. Preserve the hierarchy and names needed for binding. Map component states to UI Toolkit classes, pseudo-classes or visibility changes. Apply the imported variables and typography classes to the corresponding elements.
 4. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
@@ -59,7 +68,7 @@ Build one UXML tree from the [Main Menu instance](https://www.figma.com/design/q
 | --- | --- |
 | Main Menu | `landscape` uses `Assets/MainMenu/Alpenglow.png` with a centered cover crop |
 | `heading` | `title` shows the game name. `installed` shows the installed branch and build or a localized local-build label |
-| [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) whenever `branches` is visible. Use `explore-gap` above the status. In Unity, tapping this button opens the map |
+| [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) whenever `branches` is visible. Use `Spacing/explore-gap` above the status. In Unity, tapping this button opens the map |
 | `controls` | `status` describes the current step. The layout determines whether `branches`, `action` and `cancel` are visible |
 | `branches` | `main` and `develop` use the selected state for the target branch. Choosing a target leaves the installed build unchanged |
 
@@ -69,5 +78,5 @@ The existing prototype lives in `Packages/net.slothsoft.snow-globe/Runtime/Menu`
 
 Flag recurring work here whenever Figma MCP alone cannot perform it reliably.
 
-- **Variable and Text Style synchronization.** Export the complete collection and local Text Styles together. Report renamed or missing variables, unresolved aliases and unmapped font faces before overwriting an existing Unity binding.
+- **Variable and Text Style synchronization.** Export both collections and local Text Styles together. Report renamed or missing variables, unresolved aliases and unmapped font faces before overwriting an existing Unity binding.
 - **Content conversion.** Generate and update UXML from the chosen content tree. Preserve localization and game-state bindings on subsequent runs and flag unsupported component properties.
