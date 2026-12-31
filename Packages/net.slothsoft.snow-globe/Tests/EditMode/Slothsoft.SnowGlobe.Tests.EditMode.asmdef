@@ -3,6 +3,7 @@
     "rootNamespace": "Slothsoft.SnowGlobe",
     "references": [
         "Slothsoft.SnowGlobe",
+        "Slothsoft.SnowGlobe.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
