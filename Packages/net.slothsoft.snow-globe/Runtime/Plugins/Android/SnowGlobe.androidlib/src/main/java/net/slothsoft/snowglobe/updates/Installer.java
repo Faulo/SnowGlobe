@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -66,14 +67,22 @@ public final class Installer extends BroadcastReceiver {
     @SuppressWarnings("deprecation")
     private static boolean matches(Context context, File file, String expectedBuild) throws PackageManager.NameNotFoundException {
         PackageManager manager = context.getPackageManager();
-        int flags = PackageManager.GET_SIGNATURES | PackageManager.GET_META_DATA;
+        int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo installed = manager.getPackageInfo(context.getPackageName(), flags);
-        PackageInfo apk = manager.getPackageArchiveInfo(file.getAbsolutePath(), flags);
+        PackageInfo apk = manager.getPackageArchiveInfo(file.getAbsolutePath(), flags | PackageManager.GET_META_DATA);
+        Signature[] current = signers(installed);
         return apk != null && installed.packageName.equals(apk.packageName)
-            && apk.versionCode == 1 && (Build.VERSION.SDK_INT < 28 || apk.getLongVersionCode() == 1)
+            && (Build.VERSION.SDK_INT >= 28 ? apk.getLongVersionCode() : apk.versionCode) == 1
             && apk.applicationInfo.metaData != null && expectedBuild.equals(apk.applicationInfo.metaData.getString(BUILD))
-            && installed.signatures != null && installed.signatures.length == 1
-            && Arrays.equals(installed.signatures, apk.signatures);
+            && current != null && current.length == 1 && Arrays.equals(current, signers(apk));
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Signature[] signers(PackageInfo info) {
+        if (Build.VERSION.SDK_INT >= 28) {
+            return info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
+        }
+        return info.signatures;
     }
 
     private static void submit(Context context, File file) throws IOException {
@@ -107,7 +116,9 @@ public final class Installer extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         switch (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             case PackageInstaller.STATUS_PENDING_USER_ACTION:
-                Intent confirmation = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                Intent confirmation = Build.VERSION.SDK_INT >= 33
+                    ? intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
+                    : intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 try {
                     context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException e) {
