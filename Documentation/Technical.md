@@ -31,11 +31,11 @@ Start by measuring speed in metres per second, slope and edge angles in degrees,
 | Editor | Unity 6000.3.31f1 | `ProjectSettings/ProjectVersion.txt` |
 | Rendering | Universal Render Pipeline, linear color space | `ProjectSettings/GraphicsSettings.asset`, `ProjectSettings/ProjectSettings.asset` |
 | Input | Unity Input System with starter Player and UI maps | `Assets/InputSystem_Actions.inputactions` |
-| Scene | SampleScene is the only enabled build scene | `ProjectSettings/EditorBuildSettings.asset` |
-| Android | Template application ID, minimum API 25, version code 1. Portrait and release signing still need setup | `ProjectSettings/ProjectSettings.asset` |
+| Scene | MainMenu is the only enabled build scene. SampleScene remains available in the Editor | `Assets/Scenes/MainMenu.unity`, `Assets/MainMenu` |
+| Android | Portrait, `net.slothsoft.snowglobe`, minimum API 25, version code 1. See [signing status](Technical.Android.md#signing) | `ProjectSettings/ProjectSettings.asset` |
 | CI | Documentation, tests, formatting checks, and Android APK builds enabled. Successful Android builds on main and develop publish to the website volume | `.jenkins/unityProject.properties`, `.jenkins/Jenkinsfile.groovy` |
 
-FMOD, map streaming, and APK updates are planned work. The baseline describes the project at the start of design.
+The [updater](Technical.Android.md) is the first prototype. FMOD, riding and map streaming are planned work.
 
 ## Verification
 

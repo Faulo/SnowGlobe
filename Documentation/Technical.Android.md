@@ -4,9 +4,9 @@
 
 ## Player flow
 
-Install SnowGlobe once from a public APK. Keep two actions separate in the main menu.
+Install a menu build once from a public APK. The old Unity template builds through main #18 have a different application ID. They cannot update into SnowGlobe. The menu uses German when Android reports German and English otherwise. Startup never contacts the website.
 
-- **Check for updates** (*Nach Updates suchen*) finds and downloads a newer build of the installed branch. If that branch is missing or already current, stay in the menu.
+- **Check for updates** (*Nach Updates suchen*) offers the newest build of the installed branch if its number is higher. If that branch is missing or already current, stay in the menu.
 - **Switch branch** (*Branch wechseln*) lets the player explicitly choose another branch, initially `main` or `develop`. Show the destination branch and build before downloading its latest compatible APK. Switching back must work even when the destination has a lower Jenkins build number.
 
 The player should never have to visit Jenkins, locate a downloaded file, or uninstall the game. Plan for Android to ask for install confirmation. Keep normal startup independent of the update service.
@@ -15,22 +15,29 @@ The player should never have to visit Jenkins, locate a downloaded file, or unin
 
 [Android allows an update with an equal version code](https://developer.android.com/google/play/app-updates) when the application ID and signing identity match. Use one stable SnowGlobe package ID and one protected project signing key across both branches. Keep Android `versionCode` at 1 for this prototype series. A higher code on either branch would prevent returning to an APK with a lower code.
 
-The website takes the version from the APK filename. The planned updater also needs to identify the installed branch and build after Android discards the original filename. One option is to embed them as build metadata. A failed or cancelled switch must leave the current branch active.
+The website takes the version from the APK filename. Before the Unity build, Jenkins stamps `net.slothsoft.snowglobe.build` in the embedded Android library manifest with `BRANCH_NAME/BUILD_NUMBER`. The installed manifest is the source of truth. No branch choice is saved on the device. A cancelled download or installation leaves the installed branch active. Unstamped builds use `main/0`, displayed as a local build.
 
 Treat build numbers as ordered only within a branch. Keep each job's numbering increasing across job recreation. Revisit this scheme before store distribution. Equal version codes mean Android will also accept older correctly signed prototypes, so the app must reject stale builds during normal checks.
+
+## Signing
+
+Jenkins currently uses the Android debug signer in the Unity container. The certificate changed between main #18 and #19 when the container was replaced. The prototype series starts at main #19 with SHA-256 fingerprint `f3a214082259633c9d8b02d8657b1de9f424b2607ea5c8742bad234df70a6bfe`. The package's `VerifyAndroidSigner` build callback runs the bundled Android SDK's `apksigner` on `build-android.apk` and fails the build if the signer changes.
+
+**Before replacing the container**, arrange protected storage for the signing key. The generated keystore at `/root/.android/debug.keystore` is temporary. A certificate fingerprint cannot restore its private key. Before wider distribution, provision and back up a [dedicated signing key](https://developer.android.com/studio/publish/app-signing) in protected CI credentials shared by both branches. Adopting a different key requires updating the expected fingerprint and a new initial installation. Keep private keys and passwords out of Git.
 
 ## Jenkins and website
 
 1. After a successful Android build, Jenkins retrieves the archived `build-android.apk` on Mörkö. It uses `rclone copyto --checksum --immutable` to publish the APK at `/builds/SnowGlobe/<branch>/<BUILD_NUMBER>.apk` in the `daniel-schulz_farah-data` volume on `groke`. An identical retry succeeds. Different content at the same path fails publication and leaves the existing file intact.
 2. The [website index](https://daniel-schulz.slothsoft.net/Games/SnowGlobe/Builds) groups builds by branch. For example, `main/42.apk` appears in the `main` array with `"version": "42"`. The website also supplies `sizeBytes`, `modifiedAt`, and `downloadUrl`.
-3. The planned updater reads the requested branch's array and parses decimal `version` strings as positive integers. Select the greatest number, so `100` follows `99` regardless of listing order. Ignore legacy commit hashes and use `modifiedAt` only for display.
+3. `BuildIndex` reads only the requested branch's array and selects the largest positive decimal `version`. This puts `100` after `99` regardless of order. It ignores legacy commit hashes and timestamps. The index currently returns absolute HTTP links. Validate the host and default port first, then rebuild the path and query on the fixed HTTPS origin. Both requests reject redirects.
 
 ## On the phone
 
 - **Check.** For a normal update, require a strictly higher build number on the installed branch. Only an explicit switch may choose another branch. Never fall back to another branch when no build is available.
-- **Download.** Require the website's HTTPS origin for `downloadUrl`. Stream to temporary storage and allow cancellation. Check `sizeBytes`, then verify the APK signature, package ID, branch, and build number before handing off to Android. Delete incomplete or rejected files.
-- **Install.** Use a small native Android bridge to [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller). Declare `REQUEST_INSTALL_PACKAGES`. On API 26 and later, check [canRequestPackageInstalls](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()) and offer to open settings if needed. The browser and the game are separate [installation sources](https://developer.android.com/distribute/marketing-tools/alternative-distribution). Check the target phone's supervision settings and [developer verification requirements](https://developer.android.com/developer-verification) with an adult.
-- **Finish.** Save progress before replacement. Handle confirmation, cancellation, and failure. On next launch show the installed branch and build. Test older builds against newer save data before sharing saves across branches. Use separate save slots if the formats diverge.
+- **Permission.** The app declares `REQUEST_INSTALL_PACKAGES`. On API 26 and later, [canRequestPackageInstalls](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()) determines whether to offer Android settings. The browser and the game are separate [installation sources](https://developer.android.com/distribute/marketing-tools/alternative-distribution). Check supervision settings and [developer verification requirements](https://developer.android.com/developer-verification) with an adult.
+- **Download.** Confirm the destination and file size. Unity streams into private cache with `DownloadHandlerFile`. Cancel to abort. The Java bridge checks the byte count, package ID, version code, signer and exact branch/build on a worker thread. It removes the temporary file after staging or rejection.
+- **Install.** Android's [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller) verifies the package and asks for confirmation. Android can close the game during replacement. Reopen SnowGlobe and check the installed build shown under the title.
+- **Future saves.** Save progress before replacement. Test older builds against newer save data before sharing saves across branches. Use separate save slots if the formats diverge.
 
 ## Device test
 
@@ -45,3 +52,20 @@ Treat build numbers as ordered only within a branch. Keep each job's numbering i
 | main #12 | develop #82 only | Check | Report main unavailable and keep main #12 |
 
 Repeat with a corrupt download, wrong signer, mismatched branch, and interrupted transfer. Each failure should leave the current game usable and allow a retry.
+
+### Emulator setup
+
+The published APK contains ARM64 libraries. On an x86 Windows host, use an Android Virtual Device with ARM64 translation. The Google APIs Android 16 x86_64 image (API 36 revision 7) worked with Windows Hypervisor Platform, four cores, a 720 × 1600 display at 320 dpi and 3 GB RAM. Verify that `adb shell getprop ro.product.cpu.abilist` includes `arm64-v8a`. The API 34 revision 12 translator crashed during menu startup on this host.
+
+With the emulator and platform tools on PATH and a single test device connected, start the AVD and wait for Android to finish booting. Enable dynamic GLES and disable Vulkan on the emulator to exercise Unity's OpenGL ES fallback. Keep the project's device graphics settings unchanged.
+
+```sh
+emulator -avd SnowGlobe36 -no-snapshot -gpu host -feature GLESDynamicVersion,-Vulkan
+```
+
+In another terminal, install the starting APK and launch SnowGlobe. Perform subsequent updates from the menu to exercise the permission and installer flows.
+
+```sh
+adb install SnowGlobe.apk
+adb shell am start -n net.slothsoft.snowglobe/com.unity3d.player.UnityPlayerGameActivity
+```
