@@ -1,0 +1,8 @@
+{
+    "name": "Slothsoft.SnowGlobe",
+    "rootNamespace": "Slothsoft.SnowGlobe",
+    "references": [
+        "Slothsoft.UnityExtensions",
+        "Unity.InputSystem"
+    ]
+}
