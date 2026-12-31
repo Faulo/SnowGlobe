@@ -1,6 +1,6 @@
 # Android prototype distribution
 
-[Game design](index.md) · [Technical overview](Technical.md)
+[Game design](index.md) · [Technical overview](Technical.md) · [Main menu in Figma](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=6-64)
 
 ## Player flow
 

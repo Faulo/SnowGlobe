@@ -1,6 +1,10 @@
 # Technical overview
 
-[Game design](index.md) · [Android updates](Technical.Android.md) · [Terrain prototype](Technical.World.md)
+[Game design](index.md) · [UI workflow](Technical.UI.md) · [Android updates](Technical.Android.md) · [Terrain prototype](Technical.World.md)
+
+## User interface
+
+[Snow Globe in Figma](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=0-1) is the source of truth for UX and UI design. Follow the [UI workflow](Technical.UI.md) when designing a screen or building it in Unity.
 
 ## Proposed prototype sequence
 

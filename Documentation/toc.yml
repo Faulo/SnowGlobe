@@ -11,6 +11,8 @@ items:
   - name: Technical overview
     href: Technical.md
     items:
+      - name: UI design and Unity handoff
+        href: Technical.UI.md
       - name: Android prototype distribution
         href: Technical.Android.md
       - name: Streaming and snow
