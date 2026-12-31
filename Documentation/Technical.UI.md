@@ -25,6 +25,7 @@
 
 | Try in Play | Expected result |
 | --- | --- |
+| Hold **Explore map** above the status | The button turns orange until release. Map navigation is outside this menu prototype |
 | Tap **Check for updates** on `main` | Checking gives way to **You're up to date.** and then the original prompt |
 | Select `develop`, then `main` | The highlight moves and **Switch branch** changes back to **Check for updates** |
 | Select `develop` and tap **Switch branch** | After checking, **Open settings** simulates granting install permission and reveals the offer for `develop #24` (56.0 MB) |
@@ -39,6 +40,7 @@ Build one UXML tree from the [Main Menu instance](https://www.figma.com/design/q
 | --- | --- |
 | Main Menu | `landscape` uses `Assets/MainMenu/Alpenglow.png` with a centered cover crop |
 | `heading` | `title` shows the game name. `installed` shows the installed branch and build or a localized local-build label |
+| [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) whenever `branches` is visible. Use `explore-gap` above the status. In Unity, tapping this button opens the map |
 | `controls` | `status` describes the current step. The layout determines whether `branches`, `action` and `cancel` are visible |
 | `branches` | `main` and `develop` use the selected state for the target branch. Choosing a target leaves the installed build unchanged |
 
