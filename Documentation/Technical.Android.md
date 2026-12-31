@@ -21,7 +21,7 @@ Treat build numbers as ordered only within a branch. Keep each job's numbering i
 
 ## Jenkins and website
 
-1. After a successful Android build on `main` or `develop`, Jenkins retrieves the archived `build-android.apk` on Mörkö. It copies the file into the `daniel-schulz_farah-data` volume on `groke`, checks its SHA-256 digest, and atomically links it at `/builds/SnowGlobe/<branch>/<BUILD_NUMBER>.apk`. A duplicate number fails publication and preserves the existing file. Jenkins finishes here.
+1. After a successful Android build, Jenkins retrieves the archived `build-android.apk` on Mörkö. It uses `rclone copyto --checksum --immutable` to publish the APK at `/builds/SnowGlobe/<branch>/<BUILD_NUMBER>.apk` in the `daniel-schulz_farah-data` volume on `groke`. An identical retry succeeds. Different content at the same path fails publication and leaves the existing file intact.
 2. The [website index](https://daniel-schulz.slothsoft.net/Games/SnowGlobe/Builds) groups builds by branch. For example, `main/42.apk` appears in the `main` array with `"version": "42"`. The website also supplies `sizeBytes`, `modifiedAt`, and `downloadUrl`.
 3. The planned updater reads the requested branch's array and parses decimal `version` strings as positive integers. Select the greatest number, so `100` follows `99` regardless of listing order. Ignore legacy commit hashes and use `modifiedAt` only for display.
 

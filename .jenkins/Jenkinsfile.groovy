@@ -30,15 +30,19 @@ pipeline {
             agent {
                 docker {
                     label 'Mörkö'
-                    image 'alpine'
-                    args '-v daniel-schulz_farah-data:/data'
+                    image 'rclone/rclone'
+                    args '--entrypoint= -v daniel-schulz_farah-data:/data'
                 }
             }
             options {
                 skipDefaultCheckout()
             }
+            environment {
+                PROJECT_NAME = "${env.JOB_NAME.split('/')[-2]}"
+            }
             steps {
-                unarchive mapping: ['build-android.apk': '/data/build-android.apk']
+                unarchive mapping: ['build-android.apk': 'build-android.apk']
+                sh 'rclone copyto --checksum --immutable build-android.apk "/data/builds/$PROJECT_NAME/$BRANCH_NAME/$BUILD_NUMBER.apk"'
             }
         }
     }
