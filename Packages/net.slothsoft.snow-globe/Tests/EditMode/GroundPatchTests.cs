@@ -64,7 +64,7 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
                 Assert.That(Y(0, 0, 8), Is.EqualTo(503f), "Western halo");
                 Assert.That(Y(0, SIZE, SIZE), Is.EqualTo(503f), "Diagonal neighbour");
                 Assert.That(Y(0, SIZE, 8), Is.EqualTo(503.0078125f), "Halfway between steps");
-                Assert.That(Y(0, 4, 4), Is.EqualTo(patch.focusHeight), "Interior retains the finer step");
+                Assert.That(Y(0, 4, 4), Is.EqualTo(patch.centreHeight), "Interior retains the finer step");
             } finally {
                 foreach (var item in data) {
                     Object.DestroyImmediate(item);
@@ -115,9 +115,78 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
                 Assert.That(patch.epsg, Is.EqualTo(25832));
                 Assert.That(patch.west, Is.EqualTo(691456));
                 Assert.That(patch.south, Is.EqualTo(5334272));
-                Assert.That(patch.focusHeight, Is.EqualTo(503.005859375f));
+                Assert.That(patch.centreHeight, Is.EqualTo(503.005859375f));
                 Assert.That(await offline.GroundImage(key, default), Is.EqualTo(image));
                 Assert.That(File.ReadAllBytes(Path.Combine(root, "SGH1", key + ".bin")), Is.EqualTo(original));
+            } finally {
+                if (Directory.Exists(root)) {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        static byte[] Display(int size, int x, int z) {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(0x314C4753);
+            writer.Write(25832);
+            writer.Write(691712 + x * size - size / 2);
+            writer.Write(5334528 + z * size - size / 2);
+            writer.Write(size);
+            int profile = size == 512 ? 513 : 385;
+            for (int i = 0; i < 129 * 129 + 4 * profile; i++) {
+                writer.Write(501.125f);
+            }
+            return stream.ToArray();
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(-1, 0)]
+        [TestCase(0, 1)]
+        [TestCase(0, -1)]
+        public void HorizonFollowsEveryVertexOnItsFinerSide(int x, int z) {
+            var patch = new GroundPatch(Window());
+            foreach (int size in new[] { 512, 1536 }) {
+                var tile = new HorizonTile(patch, size, x, z);
+                var bytes = Display(size, x, z);
+                int count = 0;
+                float Boundary(int east, int north, float height) {
+                    Assert.That(x == 0 ? north : east, Is.EqualTo(256 * (x + z)));
+                    Assert.That(height, Is.EqualTo(1.125f));
+                    count++;
+                    return 1.25f;
+                }
+                var mesh = tile.Build(bytes, 500, Boundary);
+                try {
+                    int extra = size == 512 ? 384 : 256;
+                    Assert.That(count, Is.EqualTo(size == 512 ? 513 : 0));
+                    Assert.That(mesh.vertexCount, Is.EqualTo(129 * 129 + extra));
+                    Assert.That(mesh.triangles.Length, Is.EqualTo(3 * (128 * 128 * 2 + extra)));
+                    Assert.That(mesh.bounds.max.y, Is.EqualTo(size == 512 ? 1.25f : 1.125f));
+                    Assert.That(Array.TrueForAll(mesh.normals, n => n.y > 0), Is.True);
+                    Assert.That(new HorizonTile(patch, size, -x, -z).Valid(bytes), Is.False);
+                } finally {
+                    Object.DestroyImmediate(mesh);
+                }
+            }
+        }
+
+        [Test]
+        public async Task CachedHorizonIsAddressedByNativeFootprint() {
+            string root = Path.Combine(Application.temporaryCachePath, Guid.NewGuid().ToString("N"));
+            try {
+                var tile = new HorizonTile(new GroundPatch(Window()), 512, 1, 0);
+                byte[] original = Display(512, 1, 0);
+                byte[] jpeg = { 255, 216, 1, 255, 217 };
+                var store = new MapStore(root, default, (url, _) => {
+                    Assert.That(url, Does.EndWith("size=512&offset=1_0"));
+                    return Task.FromResult(url.Contains("horizon-image") ? jpeg : original);
+                });
+                await store.Horizon("245248_5336960", tile, false, default);
+                await store.Horizon("245248_5336960", tile, true, default);
+                var offline = new MapStore(root, default, (_, _) => throw new IOException("Offline"));
+                Assert.That(await offline.Horizon("another", tile, false, default), Is.EqualTo(original));
+                Assert.That(await offline.Horizon("another", tile, true, default), Is.EqualTo(jpeg));
             } finally {
                 if (Directory.Exists(root)) {
                     Directory.Delete(root, true);

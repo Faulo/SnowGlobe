@@ -16,8 +16,6 @@ namespace Slothsoft.SnowGlobe.Map {
         public readonly int south;
         public readonly float lowest;
         public readonly float highest;
-        public readonly int focusX;
-        public readonly int focusZ;
 
         readonly struct Range {
             public readonly float bottom;
@@ -55,7 +53,6 @@ namespace Slothsoft.SnowGlobe.Map {
             Buffer.BlockCopy(bytes, HEADER, samples, 0, samples.Length * 4);
             lowest = float.PositiveInfinity;
             highest = float.NegativeInfinity;
-            int best = int.MaxValue;
             for (int i = 0; i < samples.Length; i++) {
                 float value = samples[i];
                 if (value == MISSING) {
@@ -66,21 +63,13 @@ namespace Slothsoft.SnowGlobe.Map {
                 }
                 lowest = Math.Min(lowest, value);
                 highest = Math.Max(highest, value);
-                int x = i % WIDTH - SIZE;
-                int z = i / WIDTH - SIZE;
-                int distance = x * x + z * z;
-                if (distance < best) {
-                    best = distance;
-                    focusX = x;
-                    focusZ = z;
-                }
             }
-            if (best == int.MaxValue) {
+            if (float.IsPositiveInfinity(lowest)) {
                 throw new InvalidDataException("Empty ground patch.");
             }
         }
 
-        public float focusHeight => samples[(focusZ + SIZE) * WIDTH + focusX + SIZE];
+        public float centreHeight => samples[SIZE * WIDTH + SIZE];
 
         public sealed class Tile {
             public readonly float bottom;

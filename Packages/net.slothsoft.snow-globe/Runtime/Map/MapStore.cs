@@ -109,6 +109,31 @@ namespace Slothsoft.SnowGlobe.Map {
 
         public void DiscardGroundImage(string key) => File.Delete(Path.Combine(root, "SGH1", key + ".jpg"));
 
+        public async Task<byte[]> Horizon(string key, HorizonTile tile, bool image, CancellationToken visible) {
+            visible.ThrowIfCancellationRequested();
+            string path = HorizonPath(tile, image);
+            if (File.Exists(path)) {
+                var saved = await File.ReadAllBytesAsync(path, visible);
+                if (image ? IsJpeg(saved) : tile.Valid(saved)) {
+                    return saved;
+                }
+                File.Delete(path);
+            }
+            string layer = image ? "horizon-image" : "horizon";
+            var bytes = await download($"{ENDPOINT}?tile={key}&layer={layer}&{tile.query}", visible);
+            if (bytes == null) {
+                return null;
+            }
+            if (!(image ? IsJpeg(bytes) : tile.Valid(bytes))) {
+                throw new InvalidDataException("Invalid horizon response.");
+            }
+            await Save(path, bytes, visible);
+            return bytes;
+        }
+
+        public string HorizonPath(HorizonTile tile, bool image) =>
+            Path.Combine(root, "SGL1", tile.id + (image ? ".jpg" : ".bin"));
+
         static bool IsJpeg(byte[] data) => data != null && data.Length > 4
             && data[0] == 255 && data[1] == 216 && data[^2] == 255 && data[^1] == 217;
 

@@ -480,6 +480,7 @@ MonoBehaviour:
   template: {fileID: 649694944}
   mapCamera: {fileID: 778964631}
   sunlight: {fileID: 37251641}
+  distantGround: {fileID: 2100000, guid: d7b47b6963e934742858947f1e826f5a, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

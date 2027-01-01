@@ -63,9 +63,40 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        // Standard transverse Mercator series for UTM zone 33N on GRS80.
+        // Convert only the selected point. Keep the raster on the grid the server returned.
+        public static Fix Native(double east, double north, int epsg) {
+            if (epsg == 25833) {
+                return new Fix(Status.Found, east, north);
+            }
+            if (epsg != 25832) {
+                throw new ArgumentOutOfRangeException(nameof(epsg));
+            }
+            // Invert the same UTM 33N series used for the map by Newton iteration.
+            double latitude = north / 111111;
+            double longitude = 15;
+            const double delta = 0.00001;
+            for (int i = 0; i < 6; i++) {
+                var p = Project(latitude, longitude, 0);
+                double dx = east - p.east, dy = north - p.north;
+                if (Math.Abs(dx) + Math.Abs(dy) < 0.0001) {
+                    return Project(latitude, longitude, 0, 9);
+                }
+                var a = Project(latitude + delta, longitude, 0);
+                var b = Project(latitude, longitude + delta, 0);
+                double ax = a.east - p.east, ay = a.north - p.north;
+                double bx = b.east - p.east, by = b.north - p.north;
+                double scale = delta / (ax * by - ay * bx);
+                latitude += (dx * by - dy * bx) * scale;
+                longitude += (dy * ax - dx * ay) * scale;
+            }
+            throw new ArgumentOutOfRangeException(nameof(north));
+        }
+
+        // Standard transverse Mercator series on GRS80.
         // Validate the fix itself. Only the terrain server knows which tiles exist.
-        public static Fix Project(double latitude, double longitude, double accuracy) {
+        public static Fix Project(double latitude, double longitude, double accuracy) => Project(latitude, longitude, accuracy, 15);
+
+        static Fix Project(double latitude, double longitude, double accuracy, int meridian) {
             if (!(latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180)) {
                 return new Fix(Status.Unavailable);
             }
@@ -83,7 +114,7 @@ namespace Slothsoft.SnowGlobe.Map {
             double t = tan * tan;
             double c = ep2 * cos * cos;
             double n = a / Math.Sqrt(1 - e2 * sin * sin);
-            double x = cos * (longitude - 15) * Math.PI / 180;
+            double x = cos * (longitude - meridian) * Math.PI / 180;
             double x2 = x * x;
             double m = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi
                 - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.Sin(2 * phi)

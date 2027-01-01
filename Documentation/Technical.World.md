@@ -32,7 +32,25 @@ Each of the four 256 m Unity Terrains shares a 257 × 257 height field with its 
 
 Round absolute source heights to the nearest step before subtracting the tile base. Use the coarsest touching step at shared edges and all four owners at a corner. The extra ring of bounds around the four visible tiles gives the same answer when a neighbour loads separately. Connect both sides with `Terrain.SetNeighbors` for level of detail. It does not repair different heights. Run `GroundPatchTests` to check all 1,028 shared vertex pairs after Unity stores them.
 
-HTTP 202 means preparation continues. Follow `Retry-After` until the window arrives or the player cancels. HTTP 404 returns to the map. A separate `ground-image` request uses the same lookup key and supplies a 1024 × 1024 JPEG aligned to the outer sample centres. The app caches both files under `Map/v1/SGH1`. Reopen the same view in airplane mode to verify reuse. Snow is a plain shaded surface for inspecting relief. The viewer orbits a single patch and releases its terrain resources on exit.
+HTTP 202 means preparation continues. Follow `Retry-After` until the window arrives or the player cancels. HTTP 404 on the central patch returns to the map. A separate `ground-image` request uses the same lookup key and supplies a 1024 × 1024 JPEG aligned to the outer sample centres. The app caches both files under `Map/v1/SGH1`. Snow is a plain shaded surface for inspecting relief.
+
+## Camera and horizon
+
+The map ring marks the orbit pivot's horizontal coordinates. Save the displayed centre before rounding the lookup key. Convert this point to the EPSG grid reported in SGH1, subtract the patch centre including the half-cell offset, then cast down against the loaded terrain. A missing surface returns to 2D. Place the pivot 2 m above the hit. Pitch spans −90° to +90° with free yaw. Use the orbit rotation directly at both poles.
+
+Keep the requested camera distance between 2 and 700 m. Sweep a sphere sized to cover the near plane from the pivot towards the eye. Stop just before the first obstruction. Clear ground restores the requested zoom. At the straight-up pole the camera rests on the surface directly below the pivot. Repeat the sweep when new nearby collision arrives.
+
+The active window consists of three levels centred on one native patch. Each ring contains eight possible tiles around the preceding square. The full footprint is 4608 × 4608 m. Coverage stops at the provider boundary. The elevation label describes the central patch.
+
+| Level | Tile width | Elevation spacing | Photo width |
+| --- | ---: | ---: | ---: |
+| Central Unity Terrain group | 512 m | 1 m | 1024 px |
+| Middle ring | 512 m | 4 m | 512 px |
+| Outer ring | 1536 m | 12 m | 512 px |
+
+After 180 ms of stillness, intersect the camera frustum with estimated tile bounds and prioritise nearby tiles. Replace estimates with mesh bounds as data arrives. Cancel offscreen requests and keep completed tiles for the rest of the orbit. At most two geometry and two photo requests run concurrently. A missing neighbour leaves the central view usable.
+
+The server's `horizon` layer selects unmodified Float32 samples from the original grid for the SGL1 display meshes. The inner edge profiles use the finer spacing. Split each boundary triangle into a fan to meet those vertices, matching the central Terrain's stored Y values. Only neighbours within the camera's reach need mesh colliders. Fetch `horizon-image` when showing aerial imagery. Both layers share the central lookup key plus a size and signed tile offset. Cache by native footprint under `Map/v1/SGL1`. Reopen in airplane mode to check reuse. Closing 3D releases all terrain, mesh and image resources.
 
 ## Legacy Editor terrain sample
 

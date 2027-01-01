@@ -57,6 +57,8 @@ To check a translation, switch the active locale in Play Mode while an update of
 
 Use the [Terrain view switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-97) at the right of the map bar. **3D** opens the terrain and **2D** returns immediately, including while loading. Show the elevation range in place of tile status. The [surface switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-106) replaces the location button once imagery is ready. It names the next surface. Keep the provider links in `ground.credit`. The panel expands beyond the 390 × 760 reference on wide displays to keep the controls apart.
 
+The [terrain target](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=47-109) is a 32-point ring at the centre of the 2D viewport. The open centre leaves the GPS dot visible. Every layer ignores pointer events. Hold the selected map coordinates when **3D** is tapped, including during a zoom preview. Hide the ring when terrain appears.
+
 The **You are here** button (**Mein Standort**) sits above the scale and credit, opposite **+** and **−**. While waiting, show **Locating…** and disable the button. Show lookup feedback above it so tile status stays visible. A blue dot with a white outline moves with the map and ignores pointer events. This shortcut still needs a matching Figma design.
 
 ## Main menu

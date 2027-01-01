@@ -240,7 +240,10 @@ namespace Slothsoft.SnowGlobe.Map {
 
             terrainLoad = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             var token = terrainLoad.Token;
-            string key = MapStore.GroundKey(view);
+            // The zoom preview can temporarily clamp the displayed centre.
+            double east = display.east;
+            double north = display.north;
+            string key = MapStore.GroundKey(display);
             screen.AddToClassList("terrain-open");
             locationMessage.style.display = DisplayStyle.None;
             retry.style.display = DisplayStyle.None;
@@ -254,7 +257,11 @@ namespace Slothsoft.SnowGlobe.Map {
                     Message("ground.missing");
                     return;
                 }
-                ground.Show(patch);
+                if (!ground.Show(patch, MapLocation.Native(east, north, patch.epsg), store, key, token)) {
+                    CloseGround();
+                    Message("ground.missing");
+                    return;
+                }
                 screen.AddToClassList("terrain-visible");
                 zoomIn.SetEnabled(true);
                 zoomOut.SetEnabled(true);
