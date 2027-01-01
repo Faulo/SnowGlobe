@@ -13,6 +13,22 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
         static StringTable Table(string code) => collection.StringTables.Single(t => t.LocaleIdentifier.Code == code);
 
         [Test]
+        public void SavedLanguageTakesPriorityOverDeviceLanguage() {
+            var selectors = LocalizationSettings.StartupLocaleSelectors;
+            int saved = selectors.FindIndex(s => s is PlayerPrefLocaleSelector);
+            int system = selectors.FindIndex(s => s is SystemLocaleSelector);
+            Assert.That(saved, Is.GreaterThanOrEqualTo(0).And.LessThan(system));
+        }
+
+        [TestCase("en")]
+        [TestCase("de")]
+        public void LanguageChoicesAlwaysUseTheirOwnNames(string code) {
+            var table = Table(code);
+            Assert.That(table.GetEntry("menu.language.en").Value, Is.EqualTo("English"));
+            Assert.That(table.GetEntry("menu.language.de").Value, Is.EqualTo("Deutsch"));
+        }
+
+        [Test]
         public void SupportedLocalesHaveCompleteTranslations() {
             Assert.That(LocalizationEditorSettings.ActiveLocalizationSettings, Is.Not.Null);
             Assert.That(LocalizationSettings.StartupLocaleSelectors.OfType<SpecificLocaleSelector>().Last().LocaleId.Code, Is.EqualTo("en"));

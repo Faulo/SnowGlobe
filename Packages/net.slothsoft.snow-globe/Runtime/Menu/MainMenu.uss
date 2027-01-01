@@ -6,6 +6,13 @@
     --font-button-size: 19px;
     --font-action-size: 21px;
     --heading-tracking: 1px;
+    --heading-height: 32.09%;
+    --language-width: 216px;
+    --heading-gap: 5px;
+    --color-branch-track: #3f375d;
+    --color-branch-label: #ddc8e3;
+    --color-branch-selected: #a8bede;
+    --color-branch-selected-label: #3b243e;
 }
 
 Label, Button {
@@ -53,7 +60,7 @@ Label, Button {
 }
 
 #heading {
-    height: 23%;
+    height: var(--heading-height);
     justify-content: center;
     align-items: center;
 }
@@ -64,8 +71,13 @@ Label, Button {
 }
 
 #installed {
-    margin-top: 5px;
+    margin-top: var(--heading-gap);
     color: #b7d1ff;
+}
+
+#languages {
+    margin-top: var(--heading-gap);
+    width: var(--language-width);
 }
 
 #controls {
@@ -82,9 +94,9 @@ Label, Button {
     margin-bottom: 5px;
 }
 
-#branches {
+.choices {
     flex-direction: row;
-    background-color: rgba(8, 14, 53, 0.94);
+    background-color: var(--color-branch-track);
     border-radius: 14px;
     padding: 4px;
 }
@@ -99,14 +111,20 @@ Button {
     color: #bacbf8;
 }
 
-#branches Button {
+.choices Button {
     flex-grow: 1;
     flex-basis: 0;
+    color: var(--color-branch-label);
 }
 
-#branches Button.selected {
-    background-color: #3d50a6;
-    color: #ffffff;
+.choices Button.selected {
+    background-color: var(--color-branch-selected);
+    color: var(--color-branch-selected-label);
+}
+
+.choices Button:active {
+    background-color: #e48a5f;
+    color: var(--color-branch-selected-label);
 }
 
 #action {
@@ -245,7 +263,7 @@ Button {
     color: #b7d1ff;
 }
 
-#action:active, #cancel:active, #explore:active, #map Button:active, #branches Button:active {
+#action:active, #cancel:active, #explore:active, #map Button:active {
     background-color: #ff9766;
     color: #10153d;
 }

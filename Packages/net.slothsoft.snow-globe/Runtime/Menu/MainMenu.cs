@@ -3,6 +3,8 @@ using System.IO;
 using Slothsoft.SnowGlobe.Map;
 using Slothsoft.SnowGlobe.Updates;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.Networking;
 using UnityEngine.UIElements;
 
@@ -13,6 +15,8 @@ namespace Slothsoft.SnowGlobe.Menu {
         [SerializeField] private Texture2D landscape;
 
         Label status;
+        Button english;
+        Button german;
         Button main;
         Button develop;
         Button action;
@@ -45,6 +49,12 @@ namespace Slothsoft.SnowGlobe.Menu {
             root.Q("landscape").style.backgroundImage = landscape;
             root.Q<Label>("installed").Localize(installedNumber == 0 ? "menu.local" : "menu.build", installedBranch, installedNumber);
             status = root.Q<Label>("status");
+            english = root.Q<Button>("en");
+            german = root.Q<Button>("de");
+            english.clicked += SelectEnglish;
+            german.clicked += SelectGerman;
+            LocalizationSettings.SelectedLocaleChanged += ShowLanguage;
+            ShowLanguage(LocalizationSettings.SelectedLocale);
             branches = root.Q("branches");
             main = root.Q<Button>("main");
             develop = root.Q<Button>("develop");
@@ -68,6 +78,9 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnDisable() {
+            LocalizationSettings.SelectedLocaleChanged -= ShowLanguage;
+            english.clicked -= SelectEnglish;
+            german.clicked -= SelectGerman;
             explore.clicked -= OpenMap;
             back.clicked -= CloseMap;
             CloseMap();
@@ -80,6 +93,19 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnDestroy() => installer?.Dispose();
+
+        void SelectEnglish() => SelectLanguage(english.name);
+        void SelectGerman() => SelectLanguage(german.name);
+
+        static void SelectLanguage(string code) {
+            LocalizationSettings.SelectedLocale = LocalizationSettings.AvailableLocales.GetLocale(new LocaleIdentifier(code));
+            PlayerPrefs.Save();
+        }
+
+        void ShowLanguage(Locale locale) {
+            english.EnableInClassList("selected", locale.Identifier.Code == english.name);
+            german.EnableInClassList("selected", locale.Identifier.Code == german.name);
+        }
 
         void OpenMap() {
             if (map == null) {

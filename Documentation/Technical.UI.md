@@ -30,7 +30,7 @@ Choose a Text Style by the layer's role. Apply it in the source component so ins
 | `Title` | Game name (`title`) | `Typography/font-title-size` |
 | `Subtitle` | Installed branch and build (`installed`) | `Typography/font-installed-size` |
 | `Body` | Prompts and update messages (`status`) | `Typography/font-status-size` |
-| `Button` | Branch choices, Explore map and Cancel | `Typography/font-button-size` |
+| `Button` | Language and branch choices, Explore map and Cancel | `Typography/font-button-size` |
 | `Button/Primary` | Primary action at each update step | `Typography/font-action-size` |
 
 Each style owns its family, weight and italic setting. Bind size inside the style and use `Typography/heading-tracking` for letter spacing in `Title` and `Subtitle`. Keep color and shadow bindings on the layers so selected and pressed states can share the same typography. After changing a face, check the German labels, build numbers and progress text at phone size.
@@ -45,7 +45,9 @@ Each style owns its family, weight and italic setting. Bind size inside the styl
 
 ## Localization
 
-The **SnowGlobe** String Table Collection under `Assets/Localization` owns the English and German copy, including Android notification text. Edit it in **Window → Asset Management → Localization Tables**. Keep the shared keys stable. The project locale is English. Startup tries Unity's command-line override, the system locale and finally English. The local Addressables groups build with the player so startup works offline. Unity Localization initializes synchronously and preloads the selected table so the menu has labels on its first frame.
+The **SnowGlobe** String Table Collection under `Assets/Localization` owns the English and German copy, including Android notification text. Edit it in **Window → Asset Management → Localization Tables**. Keep the shared keys stable. The project locale is English. Startup tries Unity's command-line override, the saved locale, the system locale and finally English. The local Addressables groups build with the player so startup works offline. Unity Localization initializes synchronously and preloads the selected table so the menu has labels on its first frame.
+
+Unity's `PlayerPrefLocaleSelector` records the active language, including the first automatic selection. The menu switches `LocalizationSettings.SelectedLocale` and saves PlayerPrefs on tap. Keep **English** and **Deutsch** in their own languages in every table. The choice leaves the branch, update offer and download intact. An Android notification for an ongoing download keeps the language it started with.
 
 Use UI Toolkit's `LocalizedString` binding on the UXML text property for static labels. For state-dependent messages call `Localize` with the table key and arguments. Branch IDs come from the game. Keep punctuation, units, number formats and placeholders in the tables. The `map.tiles` Smart String selects the plural form. Preserve the attribution links in `map.credit`.
 
@@ -61,6 +63,7 @@ The **You are here** button (**Mein Standort**) sits above the scale and credit,
 
 | Try in Play | Expected result |
 | --- | --- |
+| Tap **Deutsch**, then **English** | The selector highlight moves independently of the update controls. Figma uses sample copy. Unity translates the menu and remembers the selection |
 | Hold **Explore map** above the status | The button turns orange until release. Map navigation is outside this menu prototype |
 | Tap **Check for updates** on `main` | Checking gives way to **You're up to date.** and then the original prompt |
 | Select `develop`, then `main` | The highlight moves and **Switch branch** changes back to **Check for updates** |
@@ -76,6 +79,7 @@ Build one UXML tree from the [Main Menu instance](https://www.figma.com/design/q
 | --- | --- |
 | Main Menu | `landscape` uses `Assets/MainMenu/Alpenglow.png` with a centered cover crop |
 | `heading` | `title` shows the game name. `installed` shows the installed branch and build or a localized local-build label |
+| [`languages`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=43-73) | `en` and `de` share the branch choice styling. Highlight the active locale and keep both choices available throughout the update flow |
 | [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) whenever `branches` is visible. Use `Spacing/explore-gap` above the status. In Unity, tapping this button opens the map |
 | `controls` | `status` describes the current step. The layout determines whether `branches`, `action` and `cancel` are visible |
 | `branches` | `main` and `develop` use the selected state for the target branch. Choosing a target leaves the installed build unchanged |

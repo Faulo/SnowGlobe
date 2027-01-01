@@ -8,6 +8,18 @@
                 </Bindings>
             </ui:Label>
             <ui:Label name="installed" class="type-subtitle" />
+            <ui:VisualElement name="languages" class="choices">
+                <ui:Button name="en" class="type-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.language.en" />
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="de" class="type-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.language.de" />
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="controls">
             <ui:Button name="explore" class="type-button">
@@ -16,7 +28,7 @@
                 </Bindings>
             </ui:Button>
             <ui:Label name="status" class="type-body" />
-            <ui:VisualElement name="branches">
+            <ui:VisualElement name="branches" class="choices">
                 <ui:Button name="main" class="type-button" />
                 <ui:Button name="develop" class="type-button" />
             </ui:VisualElement>

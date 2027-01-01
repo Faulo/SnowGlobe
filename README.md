@@ -20,7 +20,9 @@ On a phone, install the latest public APK of `net.slothsoft.snowglobe`. If you i
 
 ## Translations
 
-Open **Window → Asset Management → Localization Tables** and select **SnowGlobe** to edit the English and German strings. Both languages ship in the app. Unity uses the system locale and falls back to English. See [localization and UI bindings](Documentation/Technical.UI.md#localization).
+Tap **English** or **Deutsch** below the build number to switch languages immediately. SnowGlobe remembers the language on this device. On first launch it uses the phone's language if supported and falls back to English.
+
+Both languages ship in the app. Open **Window → Asset Management → Localization Tables** and select **SnowGlobe** to edit the strings. See [localization and UI bindings](Documentation/Technical.UI.md#localization).
 
 ## Project layout
 

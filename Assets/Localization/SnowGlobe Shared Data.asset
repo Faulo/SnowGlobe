@@ -235,6 +235,14 @@ MonoBehaviour:
     m_Key: notification.failed
     m_Metadata:
       m_Items: []
+  - m_Id: 58526817595392
+    m_Key: menu.language.en
+    m_Metadata:
+      m_Items: []
+  - m_Id: 58526905675776
+    m_Key: menu.language.de
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
