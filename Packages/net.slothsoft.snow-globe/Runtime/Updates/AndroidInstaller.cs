@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Localization;
 
 namespace Slothsoft.SnowGlobe.Updates {
     sealed class AndroidInstaller : IDisposable {
@@ -21,7 +22,17 @@ namespace Slothsoft.SnowGlobe.Updates {
         public string status => bridge.CallStatic<string>("getStatus");
 
         public void OpenSettings() => bridge.CallStatic("openSettings", activity);
-        public void Download(BuildIndex.Offer offer) => download.CallStatic("start", activity, offer.identity, offer.url, offer.sizeBytes);
+        public void Download(BuildIndex.Offer offer) {
+            // WorkManager may keep running after Unity exits. Save a snapshot with the job.
+            string Translate(string key, params object[] arguments) =>
+                new LocalizedString(LocalizedText.TABLE, key).GetLocalizedString(arguments);
+
+            download.CallStatic("start", activity, offer.identity, offer.url, offer.sizeBytes,
+                Translate("notification.channel"), Translate("notification.title", offer.identity),
+                Translate("update.progress"), Translate("notification.install"),
+                Translate("notification.retry"), Translate("notification.failed"));
+        }
+
         public void Cancel() => download.CallStatic("cancel", activity);
         public void Install() => download.CallStatic("install", activity);
 

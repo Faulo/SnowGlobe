@@ -4,7 +4,7 @@
 
 ## Player flow
 
-Install a menu build once from a public APK. Use `develop` for ongoing work and `main` for milestone releases. The old Unity template builds through main #18 have a different application ID. They cannot update into SnowGlobe. The menu uses German when Android reports German and English otherwise. Startup checks local transfer state. Only an explicitly requested download can resume automatically.
+Install a menu build once from a public APK. Use `develop` for ongoing work and `main` for milestone releases. The old Unity template builds through main #18 have a different application ID. They cannot update into SnowGlobe. Unity Localization selects the system locale with English as the fallback. When a download starts, Unity passes the localized notification channel, title, progress template and status messages to WorkManager. The worker keeps that language for the transfer even if the Unity process exits or the device language changes. Keep the progress placeholder `{0}` compatible with both Unity and Java MessageFormat. Startup checks local transfer state. Only an explicitly requested download can resume automatically.
 
 - **Check for updates** (*Nach Updates suchen*) offers the newest build of the installed branch if its number is higher. If that branch is missing or already current, stay in the menu.
 - **Switch branch** (*Branch wechseln*) lets the player explicitly choose another branch, initially `main` or `develop`. Show the destination branch and build before downloading its latest compatible APK. Switching back must work even when the destination has a lower Jenkins build number.

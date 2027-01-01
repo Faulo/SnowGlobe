@@ -4,6 +4,8 @@
     "references": [
         "Slothsoft.SnowGlobe",
         "Slothsoft.SnowGlobe.Editor",
+        "Unity.Localization",
+        "Unity.Localization.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -30,7 +30,7 @@ Keep the rider and board readable in the lower part of the portrait view, leavin
 
 Let the player experiment first. For example, on a gentle slope, invite her to stop beside a landmark. Let her compare the track from a straight descent with one that curves across the hill. If she needs help, try a short animated arc over the snow before adding words.
 
-Keep text sparse. Support English and German from the first hint. Try selecting the language from the phone's preferred languages and decide the fallback for other locales. Check that the German text fits in portrait without covering the rider.
+Keep text sparse. Support English and German from the first hint. Follow the [menu's locale selection](Technical.UI.md#localization) with English as the fallback. Check that the German text fits in portrait without covering the rider.
 
 ## What to watch in a playtest
 

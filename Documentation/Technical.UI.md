@@ -43,6 +43,14 @@ Each style owns its family, weight and italic setting. Bind size inside the styl
 4. Bind every text node to localization or game state. Localize prompts and button labels. Supply branch names, build numbers, sizes and progress from game state. Combine the two with localized format strings where needed.
 5. Compare the result against the Figma prototype at the reference size and on other portrait aspect ratios. Check wrapping, touch targets, pressed states and which controls remain visible during each transition.
 
+## Localization
+
+The **SnowGlobe** String Table Collection under `Assets/Localization` owns the English and German copy, including Android notification text. Edit it in **Window → Asset Management → Localization Tables**. Keep the shared keys stable. The project locale is English. Startup tries Unity's command-line override, the system locale and finally English. The local Addressables groups build with the player and preload the selected table, so startup works offline.
+
+Use UI Toolkit's `LocalizedString` binding on the UXML text property for static labels. For state-dependent messages call `Localize` with the table key and arguments. Branch IDs come from the game. Keep punctuation, units, number formats and placeholders in the tables. The `map.tiles` Smart String selects the plural form. Preserve the attribution links in `map.credit`.
+
+To check a translation, switch the active locale in Play Mode while an update offer or map is visible. Verify the same build and selection remain visible, the decimal separator changes, and longer labels fit. Run `LocalizationTests` to check key coverage, format arguments, plurals and download sizes.
+
 ## Map
 
 The **You are here** button (**Mein Standort**) sits above the scale and credit, opposite **+** and **−**. While waiting, show **Locating…** and disable the button. Show lookup feedback above it so tile status stays visible. A blue dot with a white outline moves with the map and ignores pointer events. This shortcut still needs a matching Figma design.

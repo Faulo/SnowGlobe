@@ -2,27 +2,47 @@
     <Style src="MainMenu.uss" />
     <ui:VisualElement name="landscape">
         <ui:VisualElement name="heading">
-            <ui:Label text="Snow Globe" name="title" class="type-title" />
+            <ui:Label name="title" class="type-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.title" />
+                </Bindings>
+            </ui:Label>
             <ui:Label name="installed" class="type-subtitle" />
         </ui:VisualElement>
         <ui:VisualElement name="controls">
-            <ui:Button name="explore" class="type-button" />
+            <ui:Button name="explore" class="type-button">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.explore" />
+                </Bindings>
+            </ui:Button>
             <ui:Label name="status" class="type-body" />
             <ui:VisualElement name="branches">
-                <ui:Button name="main" text="main" class="type-button" />
-                <ui:Button name="develop" text="develop" class="type-button" />
+                <ui:Button name="main" class="type-button" />
+                <ui:Button name="develop" class="type-button" />
             </ui:VisualElement>
             <ui:Button name="action" class="type-button-primary" />
-            <ui:Button name="cancel" class="type-button" />
+            <ui:Button name="cancel" class="type-button">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.cancel" />
+                </Bindings>
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="map">
         <ui:VisualElement name="viewport" />
         <ui:VisualElement name="location-marker" picking-mode="Ignore" />
         <ui:VisualElement name="map-bar" picking-mode="Ignore">
-            <ui:Button name="back" class="map-button" />
+            <ui:Button name="back" class="map-button">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.back" />
+                </Bindings>
+            </ui:Button>
             <ui:Label name="map-status" picking-mode="Ignore" />
-            <ui:Button name="retry" class="map-button" />
+            <ui:Button name="retry" class="map-button">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.retry" />
+                </Bindings>
+            </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="map-footer" picking-mode="Ignore">
             <ui:VisualElement name="map-info" picking-mode="Ignore">
@@ -30,12 +50,24 @@
                 <ui:Button name="locate" class="map-button" />
                 <ui:VisualElement name="legend" picking-mode="Ignore">
                     <ui:Label name="scale" picking-mode="Ignore" />
-                    <ui:Label name="credit" />
+                    <ui:Label name="credit">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.credit" />
+                        </Bindings>
+                    </ui:Label>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="zoom">
-                <ui:Button name="zoom-in" text="+" class="map-button" />
-                <ui:Button name="zoom-out" text="−" class="map-button" />
+                <ui:Button name="zoom-in" class="map-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.zoomIn" />
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="zoom-out" class="map-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.zoomOut" />
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

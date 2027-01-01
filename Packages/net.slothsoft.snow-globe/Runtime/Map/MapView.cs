@@ -61,8 +61,6 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        static string Text(string english, string german) => Application.systemLanguage == SystemLanguage.German ? german : english;
-
         public MapView(VisualElement root) {
             menu = root.Q("landscape");
             screen = root.Q("map");
@@ -78,10 +76,6 @@ namespace Slothsoft.SnowGlobe.Map {
             marker.style.display = DisplayStyle.None;
             status = screen.Q<Label>("map-status");
             scale = screen.Q<Label>("scale");
-            screen.Q<Label>("credit").text = Text("Adapted imagery", "Luftbilder bearbeitet")
-                + "\nGeoSN · <a href=\"https://www.govdata.de/dl-de/by-2-0\">dl-de/by-2-0</a>\nBayerische Vermessungsverwaltung\n"
-                + "<a href=\"https://www.geodaten.bayern.de/\">www.geodaten.bayern.de</a> · "
-                + "<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>";
             view = Restore();
             store = new MapStore(Path.Combine(Application.persistentDataPath, "Map", "v1"), lifetime.Token);
             menu.style.display = DisplayStyle.None;
@@ -153,26 +147,26 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void ResetLocationButton() {
-            locate.text = Text("You are here", "Mein Standort");
+            locate.Localize("location.here");
             locate.SetEnabled(true);
         }
 
         async void Locate() {
             if (Application.platform != RuntimePlatform.Android) {
-                Message(Text("Location requires Android.", "Standort nur auf Android verfügbar."));
+                Message("location.androidOnly");
                 return;
             }
             locate.SetEnabled(false);
             location = null;
             marker.style.display = DisplayStyle.None;
-            locate.text = Text("Locating…", "Suche Standort…");
+            locate.Localize("location.locating");
             locationMessage.style.display = DisplayStyle.None;
             var token = lifetime.Token;
             try {
                 // The system permission dialog can itself pause Unity.
                 if (!await MapLocation.RequestPermission(token)) {
                     if (!token.IsCancellationRequested) {
-                        Message(Text("Allow location in app settings.", "Standort in den App-Einstellungen erlauben."));
+                        Message("location.permission");
                     }
                     return;
                 }
@@ -187,7 +181,7 @@ namespace Slothsoft.SnowGlobe.Map {
                     var photo = await store.Photo(centre, view.tileSize, request.Token);
                     request.Token.ThrowIfCancellationRequested();
                     if (photo == null) {
-                        Message(Text("No map coverage here.", "Hier gibt es keine Kartendaten."));
+                        Message("location.noCoverage");
                         return;
                     }
                     ClearPrevious();
@@ -195,21 +189,21 @@ namespace Slothsoft.SnowGlobe.Map {
                     view.east = fix.east;
                     view.north = fix.north;
                     Changed();
-                    Message(Text($"Accuracy ±{fix.accuracy:0} m", $"Genauigkeit ±{fix.accuracy:0} m"));
+                    Message("location.accuracy", fix.accuracy);
                 } else if (fix.status == MapLocation.Status.Disabled) {
-                    Message(Text("Turn on device location.", "Standort am Gerät aktivieren."));
+                    Message("location.disabled");
                 } else {
-                    Message(Text("No location fix. Try again.", "Kein Standort. Erneut versuchen."));
+                    Message("location.noFix");
                 }
             } catch (OperationCanceledException) {
                 // App paused or the map closed during lookup.
             } catch (AndroidJavaException) {
                 if (!token.IsCancellationRequested) {
-                    Message(Text("Location unavailable.", "Standort nicht verfügbar."));
+                    Message("location.unavailable");
                 }
             } catch (Exception) {
                 if (!token.IsCancellationRequested && lookup?.IsCancellationRequested != true) {
-                    Message(Text("Map unavailable. Try again.", "Karte nicht verfügbar. Erneut versuchen."));
+                    Message("location.mapUnavailable");
                 }
             } finally {
                 lookup = null;
@@ -219,8 +213,8 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        void Message(string text) {
-            locationMessage.text = text;
+        void Message(string key, params object[] arguments) {
+            locationMessage.Localize(key, arguments);
             locationMessage.style.display = DisplayStyle.Flex;
             hideMessage.ExecuteLater(5000);
         }
@@ -411,7 +405,7 @@ namespace Slothsoft.SnowGlobe.Map {
             scale.style.width = (float)(metres / units);
             if (metres != scaleMetres) {
                 scaleMetres = metres;
-                scale.text = metres >= 1000 ? $"{metres / 1000} km" : $"{metres} m";
+                scale.Localize(metres >= 1000 ? "map.kilometres" : "map.metres", metres >= 1000 ? metres / 1000 : metres);
             }
             zoomIn.SetEnabled(view.span > MapViewport.MIN_SPAN);
             zoomOut.SetEnabled(view.span < MapViewport.MAX_SPAN);
@@ -474,13 +468,17 @@ namespace Slothsoft.SnowGlobe.Map {
                 LayoutTiles();
             }
             retry.style.display = failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            retry.text = Text("Retry", "Erneut");
-            status.text = loading > 0 ? Text("Loading map…", "Karte lädt…")
-                : failed > 0 ? Text("Tiles unavailable", "Kacheln fehlen")
-                : missing == cells.Count ? Text("No coverage", "Keine Abdeckung")
-                : store.downloads == 0 ? Text("Saved map", "Gespeichert")
-                : store.downloads == 1 ? Text("1 tile downloaded", "1 Kachel geladen")
-                : Text($"{store.downloads} tiles downloaded", $"{store.downloads} Kacheln geladen");
+            if (loading > 0) {
+                status.Localize("map.loading");
+            } else if (failed > 0) {
+                status.Localize("map.unavailable");
+            } else if (missing == cells.Count) {
+                status.Localize("map.noCoverage");
+            } else if (store.downloads == 0) {
+                status.Localize("map.saved");
+            } else {
+                status.Localize("map.tiles", store.downloads);
+            }
         }
 
         async void Load(Vector2Int key, Cell cell) {

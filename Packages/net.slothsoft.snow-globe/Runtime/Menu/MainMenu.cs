@@ -31,8 +31,6 @@ namespace Slothsoft.SnowGlobe.Menu {
         bool awaitingSettings;
         string pending;
 
-        static string Text(string english, string german) => Application.systemLanguage == SystemLanguage.German ? german : english;
-
         void Awake() {
             if (Application.platform == RuntimePlatform.Android) {
                 installer = new AndroidInstaller();
@@ -45,8 +43,7 @@ namespace Slothsoft.SnowGlobe.Menu {
         void OnEnable() {
             var root = document.rootVisualElement;
             root.Q("landscape").style.backgroundImage = landscape;
-            string label = installedNumber == 0 ? Text("Local", "Lokal") : $"#{installedNumber}";
-            root.Q<Label>("installed").text = $"{installedBranch}  /  {label}";
+            root.Q<Label>("installed").Localize(installedNumber == 0 ? "menu.local" : "menu.build", installedBranch, installedNumber);
             status = root.Q<Label>("status");
             branches = root.Q("branches");
             main = root.Q<Button>("main");
@@ -55,11 +52,10 @@ namespace Slothsoft.SnowGlobe.Menu {
             cancel = root.Q<Button>("cancel");
             explore = root.Q<Button>("explore");
             back = root.Q<Button>("back");
-            explore.text = Text("Explore map", "Karte öffnen");
-            back.text = Text("Menu", "Menü");
+            main.text = main.name;
+            develop.text = develop.name;
             explore.clicked += OpenMap;
             back.clicked += CloseMap;
-            cancel.text = Text("Cancel", "Abbrechen");
             main.clicked += SelectMain;
             develop.clicked += SelectDevelop;
             action.clicked += Proceed;
@@ -112,17 +108,19 @@ namespace Slothsoft.SnowGlobe.Menu {
             ResetMenu();
         }
 
-        void ResetMenu(string message = null) {
+        void ResetMenu(string message = "update.branch", params object[] arguments) {
             offer = null;
             awaitingSettings = false;
             bool switching = selected != installedBranch;
-            string prompt = switching ? Text("Switch branch", "Branch wechseln") : Text("Check for updates", "Nach Updates suchen");
-            Show(message ?? Text("Update branch", "Update-Branch"), prompt, false);
+            string prompt = switching ? "update.switch" : "update.check";
+            Show(message, prompt, false, arguments);
         }
 
-        void Show(string message, string button = null, bool cancellable = true) {
-            status.text = message;
-            action.text = button;
+        void Show(string message, string button = null, bool cancellable = true, params object[] arguments) {
+            status.Localize(message, arguments);
+            if (button != null) {
+                action.Localize(button);
+            }
             action.style.display = button == null ? DisplayStyle.None : DisplayStyle.Flex;
             cancel.style.display = cancellable ? DisplayStyle.Flex : DisplayStyle.None;
             branches.style.display = !cancellable && button != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -149,7 +147,7 @@ namespace Slothsoft.SnowGlobe.Menu {
                 if (offer == null && string.IsNullOrEmpty(pending)) {
                     await Check();
                 } else if (installer == null) {
-                    ResetMenu(Text("Install on Android only.", "Installation nur unter Android."));
+                    ResetMenu("update.androidOnly");
                 } else if (!installer.canInstall) {
                     awaitingSettings = true;
                     installer.OpenSettings();
@@ -163,14 +161,14 @@ namespace Slothsoft.SnowGlobe.Menu {
                     await WaitForInstall();
                 }
             } catch (Exception) {
-                ResetMenu(cancelled ? null : Text("Update failed. Please try again.", "Update fehlgeschlagen. Erneut versuchen."));
+                ResetMenu(cancelled ? "update.branch" : "update.failed");
             } finally {
                 request = null;
             }
         }
 
         async Awaitable Check() {
-            Show(Text("Checking…", "Suche läuft…"));
+            Show("update.checking");
             using var check = UnityWebRequest.Get(BuildIndex.URL);
             request = check;
             check.redirectLimit = 0;
@@ -181,9 +179,9 @@ namespace Slothsoft.SnowGlobe.Menu {
                 throw new IOException();
             }
             if (!BuildIndex.TryFind(check.downloadHandler.text, selected, installedBranch, installedNumber, out offer)) {
-                ResetMenu(Text($"No builds for {selected}.", $"Keine Builds für {selected}."));
+                ResetMenu("update.noBuilds", selected);
             } else if (offer == null) {
-                ResetMenu(Text("You're up to date.", "Du bist auf dem neuesten Stand."));
+                ResetMenu("update.current");
             } else {
                 ShowOffer();
             }
@@ -197,19 +195,19 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void ShowOffer() {
-            string target = (offer?.identity ?? pending).Replace("/", "  #");
+            string[] target = (offer?.identity ?? pending).Split('/');
             if (installer != null && !installer.canInstall) {
-                Show(Text($"Allow SnowGlobe to install {target}.", $"Installation von {target} erlauben."), Text("Open settings", "Einstellungen öffnen"));
+                Show("update.permission", "update.settings", true, target[0], target[1]);
             } else if (offer != null) {
-                Show($"{target}   ·   {offer.sizeBytes / 1000000f:F1} MB", Text("Download", "Herunterladen"));
+                Show("update.offer", "update.download", true, target[0], target[1], offer.sizeBytes / 1000000f);
             } else {
-                Show(target, Text("Install", "Installieren"));
+                Show("update.target", "update.install", true, target[0], target[1]);
             }
         }
 
         void WatchDownload() {
             offer = null;
-            Show(Text("Downloading…", "Download läuft…"));
+            Show("update.downloading");
             InvokeRepeating(nameof(PollDownload), 0, 0.4f);
         }
 
@@ -220,36 +218,36 @@ namespace Slothsoft.SnowGlobe.Menu {
                     CancelInvoke(nameof(PollDownload));
                     ShowOffer();
                 } else if (percent == -1) {
-                    status.text = Text("Waiting for download…", "Warte auf Download…");
+                    status.Localize("update.waiting");
                 } else if (percent < 0) {
                     throw new IOException();
                 } else {
-                    status.text = $"Download   {percent} %";
+                    status.Localize("update.progress", percent);
                 }
             } catch (Exception) {
                 Cancel();
-                ResetMenu(Text("Download failed. Please try again.", "Download fehlgeschlagen. Erneut versuchen."));
+                ResetMenu("update.downloadFailed");
             }
         }
 
         async Awaitable WaitForInstall() {
-            Show(Text("Verifying APK…", "APK wird geprüft…"), null, false);
+            Show("update.verifying", null, false);
             while (true) {
                 await Awaitable.WaitForSecondsAsync(0.3f);
                 switch (installer.status) {
                     case "checking":
                         continue;
                     case "installing":
-                        status.text = Text("Confirm in Android.", "In Android bestätigen.");
+                        status.Localize("update.confirm");
                         continue;
                     case "installed":
-                        ResetMenu(Text("Update installed.", "Update installiert."));
+                        ResetMenu("update.installed");
                         return;
                     case "cancelled":
-                        ResetMenu(Text("Installation cancelled.", "Installation abgebrochen."));
+                        ResetMenu("update.cancelled");
                         return;
                     case "rejected":
-                        ResetMenu(Text("APK verification failed.", "APK-Prüfung fehlgeschlagen."));
+                        ResetMenu("update.rejected");
                         return;
                     default:
                         throw new IOException();

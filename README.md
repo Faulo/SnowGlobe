@@ -18,6 +18,10 @@ The server supplies aerial imagery for Saxony and Bavaria. It determines coverag
 
 On a phone, install the latest public APK of `net.slothsoft.snowglobe`. If you installed a debug-signed prototype (main #19–21 or develop #1–2), uninstall it once before installing the studio-signed build. Uninstalling clears local app data. The menu shows the installed branch and Jenkins number. Select the other branch to switch explicitly. See [Android distribution](Documentation/Technical.Android.md) for signing, installer permissions and verification.
 
+## Translations
+
+Open **Window → Asset Management → Localization Tables** and select **SnowGlobe** to edit the English and German strings. Both languages ship in the app. Unity uses the system locale and falls back to English. See [localization and UI bindings](Documentation/Technical.UI.md#localization).
+
 ## Project layout
 
 Keep SnowGlobe C# and code-related assets in the embedded [SnowGlobe package](Packages/net.slothsoft.snow-globe). Keep game content, scenes, and app configuration in `Assets` and `ProjectSettings`.

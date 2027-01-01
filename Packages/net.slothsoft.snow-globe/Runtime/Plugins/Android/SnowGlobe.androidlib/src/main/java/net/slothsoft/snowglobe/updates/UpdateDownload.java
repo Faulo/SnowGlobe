@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.SystemClock;
 
 import androidx.work.Constraints;
+import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
@@ -28,7 +29,7 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.ProtocolException;
 import java.net.URL;
-import java.util.Locale;
+import java.text.MessageFormat;
 import java.util.UUID;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -53,7 +54,8 @@ public final class UpdateDownload extends Worker {
         return new File(context.getNoBackupFilesDir(), id + ".apk");
     }
 
-    public static void start(Activity activity, String target, String url, long size) throws PackageManager.NameNotFoundException {
+    public static void start(Activity activity, String target, String url, long size,
+            String channel, String title, String progress, String install, String retry, String failed) throws PackageManager.NameNotFoundException {
         SharedPreferences settings = activity.getSharedPreferences("notifications", Context.MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED && !settings.getBoolean("asked", false)) {
@@ -61,6 +63,9 @@ public final class UpdateDownload extends Worker {
             activity.runOnUiThread(() -> activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTICE));
         }
         OneTimeWorkRequest.Builder builder = new OneTimeWorkRequest.Builder(UpdateDownload.class)
+            .setInputData(new Data.Builder()
+                .putString("channel", channel).putString("title", title).putString("progress", progress)
+                .putString("install", install).putString("retry", retry).putString("failed", failed).build())
             .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .keepResultsForAtLeast(30, TimeUnit.DAYS);
         if (Build.VERSION.SDK_INT >= 31) {
@@ -200,10 +205,10 @@ public final class UpdateDownload extends Worker {
         if (!manager.areNotificationsEnabled()) {
             return;
         }
-        boolean german = "de".equals(Locale.getDefault().getLanguage());
+        Data labels = getInputData();
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(new NotificationChannel(NAME, "Updates", NotificationManager.IMPORTANCE_LOW));
+            manager.createNotificationChannel(new NotificationChannel(NAME, labels.getString("channel"), NotificationManager.IMPORTANCE_LOW));
             builder = new Notification.Builder(context, NAME);
         } else {
             builder = new Notification.Builder(context);
@@ -211,16 +216,18 @@ public final class UpdateDownload extends Worker {
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         PendingIntent open = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE);
         boolean done = percent == 100 || percent == -2;
-        String message = "Download " + percent + " %";
+        String message;
         if (percent == 100) {
-            message = german ? "Zum Installieren öffnen" : "Open to install";
+            message = labels.getString("install");
         } else if (percent == -1) {
-            message = german ? "Erneuter Versuch folgt" : "Retrying later";
+            message = labels.getString("retry");
         } else if (percent == -2) {
-            message = german ? "Download fehlgeschlagen" : "Download failed";
+            message = labels.getString("failed");
+        } else {
+            message = MessageFormat.format(labels.getString("progress"), percent);
         }
         builder.setSmallIcon(done ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download)
-            .setContentTitle("SnowGlobe · " + transfer.getString("target", ""))
+            .setContentTitle(labels.getString("title"))
             .setContentText(message).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!done).setAutoCancel(done);
         if (!done) {
             builder.setProgress(100, Math.max(0, percent), percent < 0);
