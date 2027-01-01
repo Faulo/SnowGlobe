@@ -45,7 +45,7 @@ Each style owns its family, weight and italic setting. Bind size inside the styl
 
 ## Localization
 
-The **SnowGlobe** String Table Collection under `Assets/Localization` owns the English and German copy, including Android notification text. Edit it in **Window → Asset Management → Localization Tables**. Keep the shared keys stable. The project locale is English. Startup tries Unity's command-line override, the system locale and finally English. The local Addressables groups build with the player and preload the selected table, so startup works offline.
+The **SnowGlobe** String Table Collection under `Assets/Localization` owns the English and German copy, including Android notification text. Edit it in **Window → Asset Management → Localization Tables**. Keep the shared keys stable. The project locale is English. Startup tries Unity's command-line override, the system locale and finally English. The local Addressables groups build with the player so startup works offline. Unity Localization initializes synchronously and preloads the selected table so the menu has labels on its first frame.
 
 Use UI Toolkit's `LocalizedString` binding on the UXML text property for static labels. For state-dependent messages call `Localize` with the table key and arguments. Branch IDs come from the game. Keep punctuation, units, number formats and placeholders in the tables. The `map.tiles` Smart String selects the plural form. Preserve the attribution links in `map.credit`.
 
