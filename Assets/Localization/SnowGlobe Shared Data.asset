@@ -243,6 +243,46 @@ MonoBehaviour:
     m_Key: menu.language.de
     m_Metadata:
       m_Items: []
+  - m_Id: 98887409610752
+    m_Key: ground.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719616
+    m_Key: ground.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719617
+    m_Key: ground.snow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719618
+    m_Key: ground.aerial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719619
+    m_Key: ground.range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719620
+    m_Key: ground.loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719621
+    m_Key: ground.missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719622
+    m_Key: ground.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719623
+    m_Key: ground.noPhoto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719624
+    m_Key: ground.credit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

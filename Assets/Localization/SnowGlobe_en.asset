@@ -250,6 +250,48 @@ MonoBehaviour:
     m_Localized: Deutsch
     m_Metadata:
       m_Items: []
+  - m_Id: 98887409610752
+    m_Localized: 3D
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719616
+    m_Localized: 2D
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719617
+    m_Localized: Snow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719618
+    m_Localized: Aerial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719619
+    m_Localized: "{0:0} \u2013 {1:0} m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719620
+    m_Localized: "Loading terrain\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719621
+    m_Localized: No elevation data for this area.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719622
+    m_Localized: Could not load terrain.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719623
+    m_Localized: Aerial photo unavailable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719624
+    m_Localized: "Adapted terrain and imagery\nGeoSN \xB7 <a href=\"https://www.govdata.de/dl-de/by-2-0\">dl-de/by-2-0</a>\nBayerische
+      Vermessungsverwaltung\n<a href=\"https://www.geodaten.bayern.de/\">www.geodaten.bayern.de</a>
+      \xB7 <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

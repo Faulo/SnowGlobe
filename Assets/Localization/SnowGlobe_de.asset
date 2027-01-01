@@ -250,6 +250,48 @@ MonoBehaviour:
     m_Localized: Deutsch
     m_Metadata:
       m_Items: []
+  - m_Id: 98887409610752
+    m_Localized: 3D
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719616
+    m_Localized: 2D
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719617
+    m_Localized: Schnee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719618
+    m_Localized: Luftbild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719619
+    m_Localized: "{0:0} \u2013 {1:0} m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719620
+    m_Localized: "Gel\xE4nde wird geladen\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719621
+    m_Localized: "Hier sind keine H\xF6hendaten verf\xFCgbar."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719622
+    m_Localized: "Gel\xE4nde konnte nicht geladen werden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719623
+    m_Localized: "Luftbild nicht verf\xFCgbar."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98887476719624
+    m_Localized: "Gel\xE4nde und Luftbilder bearbeitet\nGeoSN \xB7 <a href=\"https://www.govdata.de/dl-de/by-2-0\">dl-de/by-2-0</a>\nBayerische
+      Vermessungsverwaltung\n<a href=\"https://www.geodaten.bayern.de/\">www.geodaten.bayern.de</a>
+      \xB7 <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

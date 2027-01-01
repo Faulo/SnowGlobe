@@ -13,6 +13,7 @@ namespace Slothsoft.SnowGlobe.Menu {
     sealed class MainMenu : MonoBehaviour {
         [SerializeField] private UIDocument document;
         [SerializeField] private Texture2D landscape;
+        [SerializeField] private GroundView ground;
 
         Label status;
         Button english;
@@ -109,7 +110,7 @@ namespace Slothsoft.SnowGlobe.Menu {
 
         void OpenMap() {
             if (map == null) {
-                map = new MapView(document.rootVisualElement);
+                map = new MapView(document.rootVisualElement, ground);
             }
         }
 

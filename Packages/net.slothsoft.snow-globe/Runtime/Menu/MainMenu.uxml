@@ -50,16 +50,19 @@
                 </Bindings>
             </ui:Button>
             <ui:Label name="map-status" picking-mode="Ignore" />
+            <ui:Label name="ground-status" picking-mode="Ignore" />
             <ui:Button name="retry" class="map-button">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.retry" />
                 </Bindings>
             </ui:Button>
+            <ui:Button name="terrain" class="map-button type-button" />
         </ui:VisualElement>
         <ui:VisualElement name="map-footer" picking-mode="Ignore">
             <ui:VisualElement name="map-info" picking-mode="Ignore">
                 <ui:Label name="location-message" picking-mode="Ignore" />
                 <ui:Button name="locate" class="map-button" />
+                <ui:Button name="surface" class="map-button type-button" />
                 <ui:VisualElement name="legend" picking-mode="Ignore">
                     <ui:Label name="scale" picking-mode="Ignore" />
                     <ui:Label name="credit">

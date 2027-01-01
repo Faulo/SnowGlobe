@@ -65,6 +65,50 @@ namespace Slothsoft.SnowGlobe.Map {
 
         public void DiscardPhoto(Vector2Int tile, int size) => File.Delete(PhotoPath(tile, size));
 
+        public static string GroundKey(MapViewport view) {
+            double east = Math.Round(view.east / 128) * 128;
+            double north = Math.Round(view.north / 128) * 128;
+            return FormattableString.Invariant($"{east}_{north}");
+        }
+
+        public async Task<GroundPatch> Ground(string key, CancellationToken visible) {
+            visible.ThrowIfCancellationRequested();
+            string path = Path.Combine(root, "SGH1", key + ".bin");
+            if (File.Exists(path)) {
+                try {
+                    return new GroundPatch(await File.ReadAllBytesAsync(path, visible));
+                } catch (InvalidDataException) {
+                    File.Delete(path);
+                }
+            }
+            byte[] bytes = await download($"{ENDPOINT}?tile={key}&layer=ground", visible);
+            if (bytes == null) {
+                return null;
+            }
+            var patch = new GroundPatch(bytes);
+            await Save(path, bytes, visible);
+            return patch;
+        }
+
+        public async Task<byte[]> GroundImage(string key, CancellationToken visible) {
+            visible.ThrowIfCancellationRequested();
+            string path = Path.Combine(root, "SGH1", key + ".jpg");
+            if (File.Exists(path)) {
+                var saved = await File.ReadAllBytesAsync(path, visible);
+                if (IsJpeg(saved)) {
+                    return saved;
+                }
+            }
+            byte[] bytes = await download($"{ENDPOINT}?tile={key}&layer=ground-image", visible);
+            if (bytes == null || !IsJpeg(bytes)) {
+                throw new InvalidDataException("Invalid ground image.");
+            }
+            await Save(path, bytes, visible);
+            return bytes;
+        }
+
+        public void DiscardGroundImage(string key) => File.Delete(Path.Combine(root, "SGH1", key + ".jpg"));
+
         static bool IsJpeg(byte[] data) => data != null && data.Length > 4
             && data[0] == 255 && data[1] == 216 && data[^2] == 255 && data[^1] == 217;
 
@@ -82,6 +126,25 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         static async Task<byte[]> Download(string url, CancellationToken token) {
+            var deadline = DateTime.UtcNow.AddMinutes(10);
+            bool retryServerError = true;
+            while (DateTime.UtcNow < deadline) {
+                var (data, retry, serverError) = await Request(url, token);
+                if (retry == 0) {
+                    return data;
+                }
+                if (serverError) {
+                    if (!retryServerError) {
+                        throw new IOException("Terrain temporarily unavailable.");
+                    }
+                    retryServerError = false;
+                }
+                await Task.Delay(TimeSpan.FromSeconds(retry), token);
+            }
+            throw new TimeoutException("Terrain preparation timed out.");
+        }
+
+        static async Task<(byte[] data, int retry, bool serverError)> Request(string url, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             using var request = UnityWebRequest.Get(url);
             request.timeout = 30;
@@ -89,17 +152,21 @@ namespace Slothsoft.SnowGlobe.Map {
             using var cancellation = token.Register(request.Abort);
             try {
                 await request.SendWebRequest();
-            } catch (Exception) when (request.responseCode == 404) {
-                return null;
+            } catch (Exception) when (request.responseCode >= 400) {
+                // Unity versions differ in whether HTTP errors throw on await.
             }
             token.ThrowIfCancellationRequested();
+            if (request.responseCode is 202 or 502 or 503 or 504) {
+                int seconds = int.TryParse(request.GetResponseHeader("Retry-After"), out int delay) ? delay : 3;
+                return (null, Math.Clamp(seconds, 1, 60), request.responseCode != 202);
+            }
             if (request.responseCode == 404) {
-                return null;
+                return (null, 0, false);
             }
-            if (request.responseCode != 200) {
-                throw new IOException("Terrain unavailable.");
+            if (request.responseCode != 200 || request.result != UnityWebRequest.Result.Success) {
+                throw new IOException($"Terrain unavailable (HTTP {request.responseCode}).");
             }
-            return request.downloadHandler.data;
+            return (request.downloadHandler.data, 0, false);
         }
     }
 }

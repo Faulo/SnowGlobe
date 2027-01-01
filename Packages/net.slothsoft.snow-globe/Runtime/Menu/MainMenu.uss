@@ -181,7 +181,7 @@ Button {
     align-items: flex-end;
 }
 
-.map-button, #map-status, #legend, #location-message {
+.map-button, #map-status, #ground-status, #legend, #location-message {
     background-color: rgba(8, 14, 53, 0.92);
     border-radius: 12px;
     color: #fffaf0;
@@ -189,7 +189,7 @@ Button {
     font-size: 16px;
 }
 
-#map-status, #location-message {
+#map-status, #ground-status, #location-message {
     -unity-text-align: middle-center;
     white-space: normal;
     font-size: 13px;
@@ -207,6 +207,40 @@ Button {
 
 #locate {
     margin-bottom: 6px;
+}
+
+#terrain, #surface {
+    background-color: #4b517b;
+    color: #f7e9c4;
+    height: 50px;
+    font-size: 19px;
+}
+
+#terrain {
+    width: 60px;
+    margin-left: 6px;
+}
+
+#surface {
+    width: 164px;
+    margin-bottom: 6px;
+}
+
+#surface, #ground-status, .terrain-open #locate, .terrain-open #map-status,
+.terrain-open #scale, .terrain-visible .map-tile {
+    display: none;
+}
+
+.terrain-open #ground-status, .has-photo #surface {
+    display: flex;
+}
+
+.terrain-open #location-marker {
+    visibility: hidden;
+}
+
+#map.terrain-visible {
+    background-color: transparent;
 }
 
 #location-message {

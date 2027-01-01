@@ -18,6 +18,12 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly Button zoomOut;
         readonly Button retry;
         readonly Button locate;
+        readonly Button terrain;
+        readonly Button surface;
+        readonly GroundView ground;
+        readonly Label groundStatus;
+        readonly Label credit;
+        CancellationTokenSource terrainLoad;
         readonly VisualElement marker;
         readonly Label locationMessage;
         readonly IVisualElementScheduledItem hideMessage;
@@ -61,7 +67,8 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        public MapView(VisualElement root) {
+        public MapView(VisualElement root, GroundView ground) {
+            this.ground = ground;
             menu = root.Q("landscape");
             screen = root.Q("map");
             viewport = screen.Q("viewport");
@@ -69,6 +76,13 @@ namespace Slothsoft.SnowGlobe.Map {
             zoomOut = screen.Q<Button>("zoom-out");
             retry = screen.Q<Button>("retry");
             locate = screen.Q<Button>("locate");
+            terrain = screen.Q<Button>("terrain");
+            surface = screen.Q<Button>("surface");
+            groundStatus = screen.Q<Label>("ground-status");
+            credit = screen.Q<Label>("credit");
+            terrain.Localize("ground.open");
+            terrain.clicked += ToggleGround;
+            surface.clicked += ToggleSurface;
             marker = screen.Q("location-marker");
             locationMessage = screen.Q<Label>("location-message");
             hideMessage = screen.schedule.Execute(() => locationMessage.style.display = DisplayStyle.None);
@@ -100,6 +114,9 @@ namespace Slothsoft.SnowGlobe.Map {
             hideMessage.Pause();
             locationMessage.style.display = DisplayStyle.None;
             lifetime.Cancel();
+            CloseGround();
+            terrain.clicked -= ToggleGround;
+            surface.clicked -= ToggleSurface;
             zoomIn.clicked -= ZoomIn;
             zoomOut.clicked -= ZoomOut;
             retry.clicked -= Retry;
@@ -147,6 +164,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void ResetLocationButton() {
+            terrain.SetEnabled(true);
             locate.Localize("location.here");
             locate.SetEnabled(true);
         }
@@ -157,6 +175,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 return;
             }
             locate.SetEnabled(false);
+            terrain.SetEnabled(false);
             location = null;
             marker.style.display = DisplayStyle.None;
             locate.Localize("location.locating");
@@ -210,6 +229,87 @@ namespace Slothsoft.SnowGlobe.Map {
                 if (!token.IsCancellationRequested) {
                     ResetLocationButton();
                 }
+            }
+        }
+
+        async void ToggleGround() {
+            if (terrainLoad != null) {
+                CloseGround();
+                return;
+            }
+
+            terrainLoad = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            var token = terrainLoad.Token;
+            string key = MapStore.GroundKey(view);
+            screen.AddToClassList("terrain-open");
+            locationMessage.style.display = DisplayStyle.None;
+            retry.style.display = DisplayStyle.None;
+            terrain.Localize("ground.close");
+            groundStatus.Localize("ground.loading");
+            try {
+                var patch = await store.Ground(key, token);
+                token.ThrowIfCancellationRequested();
+                if (patch == null) {
+                    CloseGround();
+                    Message("ground.missing");
+                    return;
+                }
+                ground.Show(patch);
+                screen.AddToClassList("terrain-visible");
+                zoomIn.SetEnabled(true);
+                zoomOut.SetEnabled(true);
+                credit.Localize("ground.credit");
+                groundStatus.Localize("ground.range", patch.lowest, patch.highest);
+            } catch (Exception) when (token.IsCancellationRequested) {
+                return;
+            } catch (Exception e) {
+                Debug.LogWarning(e.Message);
+                CloseGround();
+                Message("ground.unavailable");
+                return;
+            }
+
+            try {
+                var image = await store.GroundImage(key, token);
+                token.ThrowIfCancellationRequested();
+                try {
+                    ground.SetPhoto(image);
+                } catch (InvalidDataException) {
+                    store.DiscardGroundImage(key);
+                    throw;
+                }
+                surface.Localize("ground.snow");
+                screen.AddToClassList("has-photo");
+            } catch (Exception) when (token.IsCancellationRequested) {
+                // Back to the map before the optional aerial photo arrived.
+            } catch (Exception e) {
+                Debug.LogWarning(e.Message);
+                Message("ground.noPhoto");
+            }
+        }
+
+        void ToggleSurface() {
+            ground.ToggleSurface();
+            surface.Localize(ground.snow ? "ground.aerial" : "ground.snow");
+        }
+
+        void CloseGround() {
+            if (terrainLoad == null) {
+                return;
+            }
+            terrainLoad.Cancel();
+            terrainLoad.Dispose();
+            terrainLoad = null;
+            ground.Hide();
+            screen.RemoveFromClassList("terrain-open");
+            screen.RemoveFromClassList("terrain-visible");
+            screen.RemoveFromClassList("has-photo");
+            locationMessage.style.display = DisplayStyle.None;
+            credit.Localize("map.credit");
+            terrain.Localize("ground.open");
+            if (!lifetime.IsCancellationRequested) {
+                LayoutTiles();
+                Pump();
             }
         }
 
@@ -285,6 +385,12 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Change(Vector2 from, Vector2 to, float zoom) {
+            if (terrainLoad != null) {
+                if (ground.visible) {
+                    ground.Orbit(to - from, zoom);
+                }
+                return;
+            }
             if (zoom == 1) {
                 loadedArea = null;
             } else if (loadedArea == null && cells.Count > 0) {
@@ -346,6 +452,9 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void LayoutTiles() {
+            if (ground.visible) {
+                return;
+            }
             Vector2 size = viewport.contentRect.size;
             if (!(size.x > 0 && size.y > 0)) {
                 return;
@@ -467,7 +576,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 }
                 LayoutTiles();
             }
-            retry.style.display = failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            retry.style.display = terrainLoad == null && failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (loading > 0) {
                 status.Localize("map.loading");
             } else if (failed > 0) {
