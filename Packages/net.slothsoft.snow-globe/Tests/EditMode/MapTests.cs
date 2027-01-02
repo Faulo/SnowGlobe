@@ -40,10 +40,27 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
             var store = new MapStore(directory, default, Download);
             await Task.WhenAll(store.Photo(west, 250, default), store.Photo(east, 250, default));
             Assert.That(requests, Is.EqualTo(2));
-            var offline = new MapStore(directory, default, (_, _) => throw new IOException("Offline"));
+            var stats = new MapStats();
+            var offline = new MapStore(directory, default, (_, _) => throw new IOException("Offline"), stats);
             Assert.That(await offline.Photo(west, 250, default), Is.EqualTo(photo));
             Assert.That(await offline.Photo(east, 250, default), Is.EqualTo(photo));
             Assert.That(offline.downloads, Is.Zero);
+            Assert.That(stats.bytes, Is.Zero);
+        }
+
+        [Test]
+        public void StatsUseElapsedSecondsAndDecimalMegabytes() {
+            var first = new MapStats.Window(10, 300, 2250000);
+            var active = new MapStats.Window(10.5, 330, 3000000);
+            Assert.That(active.FramesPerSecond(first), Is.EqualTo(60));
+            Assert.That(active.MegabytesPerSecond(first), Is.EqualTo(1.5));
+            Assert.That(active.megabytes, Is.EqualTo(3));
+            var idle = new MapStats.Window(11.25, 360, 3000000);
+            Assert.That(idle.FramesPerSecond(active), Is.EqualTo(40));
+            Assert.That(idle.MegabytesPerSecond(active), Is.Zero);
+            Assert.That(idle.megabytes, Is.EqualTo(active.megabytes));
+            Assert.That(idle.MegabytesPerSecond(idle), Is.Zero);
+            Assert.That(idle.FramesPerSecond(idle), Is.Zero);
         }
 
         [Test]
@@ -155,6 +172,9 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
         public void GeographicCoverageIsNotDecidedByTheClient(double latitude, double longitude) {
             var fix = MapLocation.Project(latitude, longitude, 12);
             Assert.That(fix.status, Is.EqualTo(MapLocation.Status.Found));
+            Assert.That(MapLocation.TryGeographic(fix.east, fix.north, out double lat, out double lon), Is.True);
+            Assert.That(lat, Is.EqualTo(latitude).Within(0.000001));
+            Assert.That(lon, Is.EqualTo(longitude).Within(0.000001));
             var map = new MapViewport { east = fix.east, north = fix.north };
             map.Move(new Vector2(420, 840), Vector2.zero, Vector2.right, 1);
             Assert.That(map.east, Is.EqualTo(fix.east - 1));
@@ -164,6 +184,7 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
 
         [Test]
         public void InvalidCoordinatesRemainInvalid() {
+            Assert.That(MapLocation.TryGeographic(350000, 50000000, out _, out _), Is.False);
             Assert.That(MapLocation.Project(double.NaN, 13, 12).status, Is.EqualTo(MapLocation.Status.Unavailable));
             Assert.That(new MapViewport { east = double.PositiveInfinity }.valid, Is.False);
         }

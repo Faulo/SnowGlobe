@@ -22,11 +22,18 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="controls">
-            <ui:Button name="explore" class="type-button">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.explore" />
-                </Bindings>
-            </ui:Button>
+            <ui:VisualElement name="navigation">
+                <ui:Button name="explore" class="type-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.explore" />
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="open-credits" class="type-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.credits" />
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
             <ui:Label name="status" class="type-body" />
             <ui:VisualElement name="branches" class="choices">
                 <ui:Button name="main" class="type-button" />
@@ -36,6 +43,53 @@
             <ui:Button name="cancel" class="type-button">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.cancel" />
+                </Bindings>
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="credits">
+        <ui:VisualElement name="credits-card">
+            <ui:Label name="credits-title" class="type-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="menu.credits" />
+                </Bindings>
+            </ui:Label>
+            <ui:ScrollView name="credits-list" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+                <ui:Label name="credits-map" class="credits-heading">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="credits.map" />
+                    </Bindings>
+                </ui:Label>
+                <ui:Label name="providers" class="type-body">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="ground.credit" />
+                    </Bindings>
+                </ui:Label>
+                <ui:Label name="credits-fonts" class="credits-heading">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="credits.fonts" />
+                    </Bindings>
+                </ui:Label>
+                <ui:Label name="typefaces" class="type-body">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="credits.type" />
+                    </Bindings>
+                </ui:Label>
+                <ui:Label name="credits-palette" class="credits-heading">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="credits.palette" />
+                    </Bindings>
+                </ui:Label>
+                <ui:Label name="palette" class="type-body">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="credits.snowfall" />
+                    </Bindings>
+                </ui:Label>
+                <ui:VisualElement name="snowfall" />
+            </ui:ScrollView>
+            <ui:Button name="credits-back" class="type-button">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.back" />
                 </Bindings>
             </ui:Button>
         </ui:VisualElement>
@@ -70,11 +124,9 @@
                 <ui:Button name="surface" class="map-button type-button" />
                 <ui:VisualElement name="legend" picking-mode="Ignore">
                     <ui:Label name="scale" picking-mode="Ignore" />
-                    <ui:Label name="credit">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="map.credit" />
-                        </Bindings>
-                    </ui:Label>
+                    <ui:Label name="position" picking-mode="Ignore" />
+                    <ui:Label name="motion" picking-mode="Ignore" />
+                    <ui:Label name="traffic" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="zoom">

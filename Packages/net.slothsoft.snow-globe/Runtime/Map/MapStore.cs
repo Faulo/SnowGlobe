@@ -11,12 +11,14 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly string root;
         readonly Func<string, CancellationToken, Task<byte[]>> download;
         readonly CancellationToken token;
+        readonly MapStats stats;
 
         public int downloads { get; private set; }
 
-        public MapStore(string root, CancellationToken token, Func<string, CancellationToken, Task<byte[]>> download = null) {
+        public MapStore(string root, CancellationToken token, Func<string, CancellationToken, Task<byte[]>> download = null, MapStats stats = null) {
             this.root = root;
             this.token = token;
+            this.stats = stats;
             this.download = download ?? Download;
         }
 
@@ -150,7 +152,7 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        static async Task<byte[]> Download(string url, CancellationToken token) {
+        async Task<byte[]> Download(string url, CancellationToken token) {
             var deadline = DateTime.UtcNow.AddMinutes(10);
             bool retryServerError = true;
             while (DateTime.UtcNow < deadline) {
@@ -169,16 +171,19 @@ namespace Slothsoft.SnowGlobe.Map {
             throw new TimeoutException("Terrain preparation timed out.");
         }
 
-        static async Task<(byte[] data, int retry, bool serverError)> Request(string url, CancellationToken token) {
+        async Task<(byte[] data, int retry, bool serverError)> Request(string url, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             using var request = UnityWebRequest.Get(url);
             request.timeout = 30;
             request.redirectLimit = 0;
             using var cancellation = token.Register(request.Abort);
+            stats?.Begin(request);
             try {
                 await request.SendWebRequest();
             } catch (Exception) when (request.responseCode >= 400) {
                 // Unity versions differ in whether HTTP errors throw on await.
+            } finally {
+                stats?.End(request);
             }
             token.ThrowIfCancellationRequested();
             if (request.responseCode is 202 or 502 or 503 or 504) {

@@ -29,6 +29,31 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
         }
 
         [Test]
+        public void CreditsIncludeDataLicencesFontAuthorsAndPaletteSource() {
+            foreach (var table in collection.StringTables) {
+                string providers = table.GetEntry("ground.credit").Value;
+                Assert.That(providers, Does.Contain("GeoSN").And.Contain("dl-de/by-2-0"));
+                Assert.That(providers, Does.Contain("Bayerische Vermessungsverwaltung").And.Contain("creativecommons.org/licenses/by/4.0/"));
+                string fonts = table.GetEntry("credits.type").Value;
+                Assert.That(fonts, Does.Contain("Yoster Island").And.Contain("codeman38"));
+                Assert.That(fonts, Does.Contain("Pixelify Sans").And.Contain("Stefie Justprince"));
+                Assert.That(table.GetEntry("credits.snowfall").Value, Does.Contain("lospec.com/palette-list/snowfall").And.Contain("dots"));
+            }
+        }
+
+        [TestCase("de", "49,11159°", "7,2 km/h", "0,12 MB/s", "2,25 MB gesamt")]
+        [TestCase("en", "49.11159°", "7.2 km/h", "0.12 MB/s", "2.25 MB total")]
+        public void StatsUseLocaleAndUnits(string code, string lat, string speed, string rate, string total) {
+            var table = Table(code);
+            string Format(string key, params object[] arguments) =>
+                table.GetEntry(key).GetLocalizedString(table.LocaleIdentifier.CultureInfo, arguments, null);
+            Assert.That(Format("stats.position", 49.11159, 13.13509), Does.Contain(lat));
+            Assert.That(Format("stats.ball", 49.11159, 13.13509, 1405.1), Does.Contain(lat).And.Contain("1405 m"));
+            Assert.That(Format("stats.motion", 7.2, 60), Does.Contain(speed).And.Contain("60 FPS"));
+            Assert.That(Format("stats.traffic", 0.12, 2.25), Does.Contain(rate).And.Contain(total));
+        }
+
+        [Test]
         public void SupportedLocalesHaveCompleteTranslations() {
             Assert.That(LocalizationEditorSettings.ActiveLocalizationSettings, Is.Not.Null);
             Assert.That(LocalizationSettings.StartupLocaleSelectors.OfType<SpecificLocaleSelector>().Last().LocaleId.Code, Is.EqualTo("en"));

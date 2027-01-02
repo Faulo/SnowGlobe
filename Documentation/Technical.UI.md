@@ -49,17 +49,27 @@ The **SnowGlobe** String Table Collection under `Assets/Localization` owns the E
 
 Unity's `PlayerPrefLocaleSelector` records the active language, including the first automatic selection. The menu switches `LocalizationSettings.SelectedLocale` and saves PlayerPrefs on tap. Keep **English** and **Deutsch** in their own languages in every table. The choice leaves the branch, update offer and download intact. An Android notification for an ongoing download keeps the language it started with.
 
-Use UI Toolkit's `LocalizedString` binding on the UXML text property for static labels. For state-dependent messages call `Localize` with the table key and arguments. Branch IDs come from the game. Keep punctuation, units, number formats and placeholders in the tables. The `map.tiles` Smart String selects the plural form. Preserve the attribution links in `map.credit`.
+Use UI Toolkit's `LocalizedString` binding on the UXML text property for static labels. For state-dependent messages call `Localize` with the table key and arguments. Branch IDs come from the game. Keep punctuation, units, number formats and placeholders in the tables. The `map.tiles` Smart String selects the plural form. Preserve the attribution links in `ground.credit`, `credits.type` and `credits.snowfall`.
 
 To check a translation, switch the active locale in Play Mode while an update offer or map is visible. Verify the same build and selection remain visible, the decimal separator changes, and longer labels fit. Run `LocalizationTests` to check key coverage, format arguments, plurals and download sizes.
 
+## Credits
+
+The [Credits screen](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=51-120) opens from the [navigation row](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=51-135) beside Explore map. Show both buttons whenever the branch selector is available. The list scrolls on short screens. Keep **Menu** outside the scrolling content so it always returns to the previous branch selection.
+
+Credit GeoSN and Bayerische Vermessungsverwaltung for adapted terrain and imagery. Link the provider and licence notices. Credit [Yoster Island](https://www.zone38.net/font/) to codeman38 and [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) to Stefie Justprince and the Pixelify Sans Project Authors. Keep both font notices under `Assets/StreamingAssets/ThirdPartyNotices`. The strip in `Assets/MainMenu/Snowfall.png` shows all 19 [Snowfall](https://lospec.com/palette-list/snowfall) colours by 🍄dots🍄 in palette order. Use the name dots in the game to fit the font's character set.
+
 ## Map
 
-Use the [Terrain view switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-97) at the right of the map bar. **3D** opens the terrain and **2D** starts the return flight or cancels an outstanding load. Tapping the switch during a flight reverses it. Show the elevation range in place of tile status. The [surface switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-106) replaces the location button once imagery is ready. It names the next surface. Keep the provider links in `ground.credit`. The panel expands beyond the 390 × 760 reference on wide displays to keep the controls apart.
+The [statistics panel](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=51-165) sits below the surface or location switch. Refresh it twice per second. Show latitude then longitude in decimal degrees for the displayed centre or moving ball. Add the ball centre's elevation in metres during a run. Show the magnitude of Rigidbody velocity in km/h and the average frames per second over the sampling interval.
+
+Count bytes reported by active and completed UnityWebRequests for all map layers, including partial responses, retries and cancellations. Divide the change in bytes by elapsed unscaled time and 1,000,000 for MB/s. Retain the cumulative decimal MB total until the app exits. Exclude file cache reads and updater traffic.
+
+Use the [Terrain view switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-97) at the right of the map bar. **3D** opens the terrain and **2D** starts the return flight or cancels an outstanding load. Tapping the switch during a flight reverses it. Show the elevation range in place of tile status. The [surface switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=46-106) replaces the location button once imagery is ready. It names the next surface. The panel expands beyond the 390 × 760 reference on wide displays to keep the controls apart.
 
 The [ball target](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=47-109) shows a 32-point top view of the suspended sphere at the centre of the 2D viewport. Render it once on entry and again on suspension. The GPS dot draws above it. Both ignore pointer events. Hide the zoom controls during loading, flight and the run. Crossfade between tiles and the 3D scene during a reversible zoom. On return, keep the map scale and centre it on the frozen ball. A new centre selects a fresh drop.
 
-The [current location button](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=48-119) sits above the scale and credit, opposite **+** and **−**. Keep the **You are here** (**Mein Standort**) label in both states. Dim and disable the button until the first fix. A saved fix makes the button immediately available on restart. The blue dot with a white outline follows the latest fix and ignores pointer events. Tapping recentres the map and briefly shows accuracy above the button. Keep tile status and the 3D switch independent of location availability.
+The [current location button](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=48-119) sits above the scale and statistics, opposite **+** and **−**. Keep the **You are here** (**Mein Standort**) label in both states. Dim and disable the button until the first fix. A saved fix makes the button immediately available on restart. The blue dot with a white outline follows the latest fix and ignores pointer events. Tapping recentres the map and briefly shows accuracy above the button. Keep tile status and the 3D switch independent of location availability.
 
 ## Main menu
 
@@ -68,7 +78,8 @@ The [current location button](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHs
 | Try in Play | Expected result |
 | --- | --- |
 | Tap **Deutsch**, then **English** | The selector highlight moves independently of the update controls. Figma uses sample copy. Unity translates the menu and remembers the selection |
-| Hold **Explore map** above the status | The button turns orange until release. Map navigation is outside this menu prototype |
+| Hold **Explore map** beside **Credits** | The button turns orange until release. Map navigation is outside this menu prototype |
+| Tap **Credits**, then **Menu** | The source and licence list opens and the main menu returns |
 | Tap **Check for updates** on `main` | Checking gives way to **You're up to date.** and then the original prompt |
 | Select `develop`, then `main` | The highlight moves and **Switch branch** changes back to **Check for updates** |
 | Select `develop` and tap **Switch branch** | After checking, **Open settings** simulates granting install permission and reveals the offer for `develop #24` (56.0 MB) |
@@ -84,7 +95,7 @@ Build one UXML tree from the [Main Menu instance](https://www.figma.com/design/q
 | Main Menu | `landscape` uses `Assets/MainMenu/Alpenglow.png` with a centered cover crop |
 | `heading` | `title` shows the game name. `installed` shows the installed branch and build or a localized local-build label |
 | [`languages`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=43-73) | `en` and `de` share the branch choice styling. Highlight the active locale and keep both choices available throughout the update flow |
-| [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) whenever `branches` is visible. Use `Spacing/explore-gap` above the status. In Unity, tapping this button opens the map |
+| [`explore`](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=15-4786) | Show **Explore map** (*Karte öffnen*) and **Credits** (*Quellen*) whenever `branches` is visible. Use `Spacing/explore-gap` above the status. In Unity, tapping this button opens the map |
 | `controls` | `status` describes the current step. The layout determines whether `branches`, `action` and `cancel` are visible |
 | `branches` | `main` and `develop` use the selected state for the target branch. Choosing a target leaves the installed build unchanged |
 

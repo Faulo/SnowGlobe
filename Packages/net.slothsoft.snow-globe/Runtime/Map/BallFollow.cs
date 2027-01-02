@@ -18,6 +18,7 @@ namespace Slothsoft.SnowGlobe.Map {
         Heading heading;
 
         public int ballLayer => template.gameObject.layer;
+        public float speed => ball.isKinematic ? 0 : ball.linearVelocity.magnitude;
 
         public void Spawn() {
             ball = Instantiate(template, Vector3.up * 5, Quaternion.Euler(20, 145, 55));

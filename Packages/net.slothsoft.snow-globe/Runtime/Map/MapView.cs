@@ -23,7 +23,12 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly Button surface;
         readonly GroundView ground;
         readonly Label groundStatus;
-        readonly Label credit;
+        readonly Label position;
+        readonly Label motion;
+        readonly Label traffic;
+        readonly MapStats stats;
+        MapStats.Window previousSample;
+        double sampleAt;
         CancellationTokenSource terrainLoad;
         enum Mode { Map, Loading, Descending, Following, Ascending }
         Mode mode;
@@ -71,8 +76,9 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        public MapView(VisualElement root, GroundView ground, MapLocation.Fix? latest) {
+        public MapView(VisualElement root, GroundView ground, MapLocation.Fix? latest, MapStats stats = null) {
             this.ground = ground;
+            this.stats = stats ?? new MapStats();
             menu = root.Q("landscape");
             screen = root.Q("map");
             viewport = screen.Q("viewport");
@@ -87,7 +93,9 @@ namespace Slothsoft.SnowGlobe.Map {
             terrain = screen.Q<Button>("terrain");
             surface = screen.Q<Button>("surface");
             groundStatus = screen.Q<Label>("ground-status");
-            credit = screen.Q<Label>("credit");
+            position = screen.Q<Label>("position");
+            motion = screen.Q<Label>("motion");
+            traffic = screen.Q<Label>("traffic");
             terrain.Localize("ground.open");
             terrain.clicked += ToggleGround;
             surface.clicked += ToggleSurface;
@@ -98,7 +106,8 @@ namespace Slothsoft.SnowGlobe.Map {
             status = screen.Q<Label>("map-status");
             scale = screen.Q<Label>("scale");
             view = Restore();
-            store = new MapStore(Path.Combine(Application.persistentDataPath, "Map", "v1"), lifetime.Token);
+            store = new MapStore(Path.Combine(Application.persistentDataPath, "Map", "v1"), lifetime.Token, stats: this.stats);
+            previousSample = new MapStats.Window(Time.unscaledTimeAsDouble - Time.unscaledDeltaTime, Time.frameCount - 1, this.stats.bytes);
             menu.style.display = DisplayStyle.None;
             screen.style.display = DisplayStyle.Flex;
             zoomIn.clicked += ZoomIn;
@@ -322,10 +331,14 @@ namespace Slothsoft.SnowGlobe.Map {
             yaw = ground.MapYaw();
             screen.AddToClassList("terrain-visible");
             terrain.Localize("ground.close");
-            credit.Localize("ground.credit");
         }
 
         public void Tick() {
+            double now = Time.unscaledTimeAsDouble;
+            if (now >= sampleAt) {
+                UpdateStats(now);
+                sampleAt = now + 0.5;
+            }
             if (mode == Mode.Map || mode == Mode.Loading) {
                 return;
             }
@@ -357,6 +370,25 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
+        void UpdateStats(double now) {
+            bool riding = mode == Mode.Following;
+            var point = riding ? ground.ballPoint : new MapLocation.Fix(MapLocation.Status.Found, display.east, display.north);
+            if (MapLocation.TryGeographic(point.east, point.north, out double latitude, out double longitude)) {
+                if (riding) {
+                    position.Localize("stats.ball", latitude, longitude, ground.elevation);
+                } else {
+                    position.Localize("stats.position", latitude, longitude);
+                }
+            } else {
+                position.Localize("stats.unavailable");
+            }
+
+            var sample = new MapStats.Window(now, Time.frameCount, stats.bytes);
+            motion.Localize("stats.motion", riding ? ground.speed * 3.6f : 0, sample.FramesPerSecond(previousSample));
+            traffic.Localize("stats.traffic", sample.MegabytesPerSecond(previousSample), sample.megabytes);
+            previousSample = sample;
+        }
+
         void CloseGround() {
             if (terrainLoad == null) {
                 return;
@@ -381,7 +413,6 @@ namespace Slothsoft.SnowGlobe.Map {
             screen.RemoveFromClassList("terrain-visible");
             screen.RemoveFromClassList("has-photo");
             locationMessage.style.display = DisplayStyle.None;
-            credit.Localize("map.credit");
             terrain.Localize("ground.open");
             if (!lifetime.IsCancellationRequested) {
                 Settled();

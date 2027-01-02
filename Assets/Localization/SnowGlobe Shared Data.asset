@@ -111,10 +111,6 @@ MonoBehaviour:
     m_Key: update.rejected
     m_Metadata:
       m_Items: []
-  - m_Id: 297798479892
-    m_Key: map.credit
-    m_Metadata:
-      m_Items: []
   - m_Id: 297798479893
     m_Key: location.here
     m_Metadata:
@@ -281,6 +277,50 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 98887476719624
     m_Key: ground.credit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779319267328
+    m_Key: menu.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987584
+    m_Key: credits.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987585
+    m_Key: credits.fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987586
+    m_Key: credits.type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987587
+    m_Key: credits.palette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181888
+    m_Key: credits.snowfall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181889
+    m_Key: stats.position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181890
+    m_Key: stats.ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181891
+    m_Key: stats.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181892
+    m_Key: stats.motion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181893
+    m_Key: stats.traffic
     m_Metadata:
       m_Items: []
   m_Metadata:

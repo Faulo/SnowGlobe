@@ -15,8 +15,10 @@ namespace Slothsoft.SnowGlobe.Menu {
     sealed class MainMenu : MonoBehaviour {
         [SerializeField] private UIDocument document;
         [SerializeField] private Texture2D landscape;
+        [SerializeField] private Texture2D snowfall;
         [SerializeField] private GroundView ground;
 
+        readonly MapStats stats = new();
         Label status;
         Button english;
         Button german;
@@ -25,6 +27,12 @@ namespace Slothsoft.SnowGlobe.Menu {
         Button action;
         Button cancel;
         Button explore;
+        Button openCredits;
+        Button creditsBack;
+        VisualElement navigation;
+        VisualElement home;
+        VisualElement credits;
+        ScrollView creditsList;
         Button back;
         MapView map;
         LocationTracker location;
@@ -52,7 +60,12 @@ namespace Slothsoft.SnowGlobe.Menu {
 
         void OnEnable() {
             var root = document.rootVisualElement;
-            root.Q("landscape").style.backgroundImage = landscape;
+            home = root.Q("landscape");
+            home.style.backgroundImage = landscape;
+            credits = root.Q("credits");
+            credits.style.backgroundImage = landscape;
+            creditsList = credits.Q<ScrollView>("credits-list");
+            credits.Q("snowfall").style.backgroundImage = snowfall;
             root.Q<Label>("installed").Localize(installedNumber == 0 ? "menu.local" : "menu.build", installedBranch, installedNumber);
             status = root.Q<Label>("status");
             english = root.Q<Button>("en");
@@ -62,6 +75,11 @@ namespace Slothsoft.SnowGlobe.Menu {
             LocalizationSettings.SelectedLocaleChanged += ShowLanguage;
             ShowLanguage(LocalizationSettings.SelectedLocale);
             branches = root.Q("branches");
+            navigation = root.Q("navigation");
+            openCredits = root.Q<Button>("open-credits");
+            creditsBack = root.Q<Button>("credits-back");
+            openCredits.clicked += OpenCredits;
+            creditsBack.clicked += CloseCredits;
             main = root.Q<Button>("main");
             develop = root.Q<Button>("develop");
             action = root.Q<Button>("action");
@@ -115,6 +133,8 @@ namespace Slothsoft.SnowGlobe.Menu {
             english.clicked -= SelectEnglish;
             german.clicked -= SelectGerman;
             explore.clicked -= OpenMap;
+            openCredits.clicked -= OpenCredits;
+            creditsBack.clicked -= CloseCredits;
             back.clicked -= CloseMap;
             CloseMap();
             main.clicked -= SelectMain;
@@ -140,9 +160,20 @@ namespace Slothsoft.SnowGlobe.Menu {
             german.EnableInClassList("selected", locale.Identifier.Code == german.name);
         }
 
+        void OpenCredits() {
+            home.style.display = DisplayStyle.None;
+            credits.style.display = DisplayStyle.Flex;
+            creditsList.scrollOffset = Vector2.zero;
+        }
+
+        void CloseCredits() {
+            credits.style.display = DisplayStyle.None;
+            home.style.display = DisplayStyle.Flex;
+        }
+
         void OpenMap() {
             if (map == null) {
-                map = new MapView(document.rootVisualElement, ground, location?.latest);
+                map = new MapView(document.rootVisualElement, ground, location?.latest, stats);
             }
         }
 
@@ -190,7 +221,7 @@ namespace Slothsoft.SnowGlobe.Menu {
             action.style.display = button == null ? DisplayStyle.None : DisplayStyle.Flex;
             cancel.style.display = cancellable ? DisplayStyle.Flex : DisplayStyle.None;
             branches.style.display = !cancellable && button != null ? DisplayStyle.Flex : DisplayStyle.None;
-            explore.style.display = branches.style.display;
+            navigation.style.display = branches.style.display;
         }
 
         void Cancel() {

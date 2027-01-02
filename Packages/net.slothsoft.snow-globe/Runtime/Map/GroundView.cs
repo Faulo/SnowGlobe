@@ -30,6 +30,8 @@ namespace Slothsoft.SnowGlobe.Map {
         public bool hasTarget => follow != null && patch != null;
         public bool snow { get; private set; }
         public bool hasPhoto => aerial != null;
+        public float speed => follow.speed;
+        public float elevation => Mathf.Floor(patch.lowest) + follow.transform.position.y;
         public MapLocation.Fix ballPoint => patch.MapPoint(follow.transform.position.x, follow.transform.position.z);
 
         public RenderTexture OpenMap() {

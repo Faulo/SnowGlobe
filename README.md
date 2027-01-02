@@ -14,6 +14,10 @@ Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.31f1. The menu starts offlin
 
 Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwiesenthal in Saxony. Drag with one finger to pan and tap **+** or **−** to zoom from an 8 m view to an 8.5 km overview. Pinch zoom and the Editor mouse wheel also work. Tap **Menu** to go back.
 
+The lower panel shows latitude and longitude in degrees, ball speed in km/h, FPS, current map download rate and total MB received since app launch. In 2D the coordinates follow the map centre. In 3D they follow the ball and include its elevation in metres. Cached files and app updates add nothing to the total.
+
+Open **Credits** (**Quellen**) beside **Explore map** for the map providers, font authors and Snowfall palette. Tap **Menu** to return.
+
 On Android the app asks for location access at startup. With permission it requests updates about every 10 seconds while in the foreground. **You are here** (**Mein Standort**) becomes available after the first fix. Tap it to jump immediately to the blue dot at the current zoom. The app keeps the latest position across restarts without expiry, so it can be out of date if GPS is off. New fixes move the dot and leave your chosen view alone.
 
 Pan the map until the striped ball is over a slope and tap **3D**. The camera zooms down to the ball, which drops from five metres above that spot. The camera starts facing downhill, then follows automatically. Switch between **Snow** and **Aerial** to compare surfaces.

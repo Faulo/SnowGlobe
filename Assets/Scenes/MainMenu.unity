@@ -760,6 +760,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Slothsoft.SnowGlobe::Slothsoft.SnowGlobe.Menu.MainMenu
   document: {fileID: 1886588909}
   landscape: {fileID: 2800000, guid: dca7c8a5957a62849825e1ab16e96ed8, type: 3}
+  snowfall: {fileID: 2800000, guid: da6f324cf6fd3d74da30d3cb848ee2e5, type: 3}
   ground: {fileID: 1886588911}
 --- !u!114 &1886588909
 MonoBehaviour:

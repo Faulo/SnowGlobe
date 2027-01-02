@@ -48,7 +48,7 @@ Label, Button {
     font-size: var(--font-action-size);
 }
 
-#landscape {
+#landscape, #credits {
     flex-grow: 1;
     justify-content: space-between;
     align-items: center;
@@ -143,10 +143,69 @@ Button {
     margin-top: 8px;
 }
 
-#explore {
-    background-color: #232e69;
-    color: #fffaf0;
+#navigation {
+    flex-direction: row;
     margin-bottom: 6px;
+}
+
+#navigation Button, #credits-back {
+    background-color: #4b517b;
+    color: #f7e9c4;
+}
+
+#navigation Button {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+#open-credits {
+    margin-left: 8px;
+}
+
+#credits {
+    display: none;
+    justify-content: center;
+}
+
+#credits-card {
+    width: 86%;
+    max-width: 420px;
+    max-height: 88%;
+    padding: 12px;
+    border-radius: 14px;
+    background-color: rgba(63, 55, 93, 0.96);
+    color: #f7e9c4;
+}
+
+#credits-title, #credits-back {
+    flex-shrink: 0;
+}
+
+#credits-list {
+    flex-grow: 0;
+    flex-shrink: 1;
+}
+
+#credits-list Label {
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.credits-heading {
+    margin: 12px 0 5px;
+    padding: 0;
+    color: #f2bf99;
+    font-size: var(--font-button-size);
+}
+
+#snowfall {
+    height: 12px;
+    margin-top: 5px;
+    background-size: contain;
+}
+
+#credits-back {
+    margin-top: 12px;
 }
 
 #map {
@@ -295,26 +354,33 @@ Button {
 
 #legend {
     padding: 9px 12px;
+    width: 252px;
+    max-width: 100%;
     align-items: flex-start;
 }
 
-#scale {
+#legend Label {
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    white-space: normal;
+    max-width: 100%;
+}
+
+#legend #scale {
     font-size: 12px;
     -unity-text-align: middle-center;
     border-bottom-width: 2px;
     border-bottom-color: #fffaf0;
+    margin-bottom: 4px;
     padding-bottom: 2px;
 }
 
-#credit {
-    font-size: 11px;
-    white-space: normal;
-    max-width: 100%;
-    margin-top: 4px;
+#position {
     color: #b7d1ff;
 }
 
-#action:active, #cancel:active, #explore:active, #map Button:active {
+#action:active, #cancel:active, #navigation Button:active, #credits-back:active, #map Button:active {
     background-color: #ff9766;
     color: #10153d;
 }

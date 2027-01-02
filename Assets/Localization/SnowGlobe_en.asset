@@ -115,12 +115,6 @@ MonoBehaviour:
     m_Localized: APK verification failed.
     m_Metadata:
       m_Items: []
-  - m_Id: 297798479892
-    m_Localized: "Adapted imagery\nGeoSN \xB7 <a href=\"https://www.govdata.de/dl-de/by-2-0\">dl-de/by-2-0</a>\nBayerische
-      Vermessungsverwaltung\n<a href=\"https://www.geodaten.bayern.de/\">www.geodaten.bayern.de</a>
-      \xB7 <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>"
-    m_Metadata:
-      m_Items: []
   - m_Id: 297798479893
     m_Localized: You are here
     m_Metadata:
@@ -292,6 +286,58 @@ MonoBehaviour:
       \xB7 <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>"
     m_Metadata:
       m_Items: []
+  - m_Id: 158779319267328
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987584
+    m_Localized: Map data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987585
+    m_Localized: Fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987586
+    m_Localized: "<a href=\"https://www.zone38.net/font/\">Yoster Island</a> \xB7
+      codeman38\n<a href=\"https://github.com/eifetx/Pixelify-Sans\">Pixelify Sans</a>
+      \xB7 Stefie Justprince\nPixelify Sans Project Authors \xB7 <a href=\"https://openfontlicense.org/open-font-license-official-text/\">OFL
+      1.1</a>"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779377987587
+    m_Localized: Palette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181888
+    m_Localized: "<a href=\"https://lospec.com/palette-list/snowfall\">Snowfall</a>
+      \xB7 dots \xB7 Lospec"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181889
+    m_Localized: "{0:F5}\xB0   {1:F5}\xB0"
+    m_Metadata:
+      m_Items:
+      - rid: 6418729018528628826
+  - m_Id: 158779382181890
+    m_Localized: "{0:F5}\xB0   {1:F5}\xB0   \xB7   {2:F0} m"
+    m_Metadata:
+      m_Items:
+      - rid: 6418729018528628826
+  - m_Id: 158779382181891
+    m_Localized: Position unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158779382181892
+    m_Localized: "{0:F1} km/h    \xB7    {1:F0} FPS"
+    m_Metadata:
+      m_Items:
+      - rid: 6418729018528628826
+  - m_Id: 158779382181893
+    m_Localized: "{0:F2} MB/s    \xB7    {1:F2} MB total"
+    m_Metadata:
+      m_Items:
+      - rid: 6418729018528628826
   references:
     version: 2
     RefIds:
@@ -301,3 +347,7 @@ MonoBehaviour:
         m_Entries: 
         m_SharedEntries:
         - id: 297798479913
+        - id: 158779382181889
+        - id: 158779382181890
+        - id: 158779382181892
+        - id: 158779382181893

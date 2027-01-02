@@ -30,15 +30,25 @@ namespace Slothsoft.SnowGlobe.Map {
             if (epsg != 25832) {
                 throw new ArgumentOutOfRangeException(nameof(epsg));
             }
-            // Invert the source UTM series by Newton iteration before projecting to the other grid.
-            double latitude = north / 111111;
-            double longitude = source;
+            if (!TryGeographic(east, north, out double latitude, out double longitude, source)) {
+                throw new ArgumentOutOfRangeException(nameof(north));
+            }
+            return Project(latitude, longitude, 0, destination);
+        }
+
+        // Invert the source UTM series by Newton iteration.
+        public static bool TryGeographic(double east, double north, out double latitude, out double longitude, int source = 15) {
+            latitude = north / 111111;
+            longitude = source;
             const double delta = 0.00001;
             for (int i = 0; i < 6; i++) {
                 var p = Project(latitude, longitude, 0, source);
+                if (p.status != Status.Found) {
+                    return false;
+                }
                 double dx = east - p.east, dy = north - p.north;
                 if (Math.Abs(dx) + Math.Abs(dy) < 0.0001) {
-                    return Project(latitude, longitude, 0, destination);
+                    return true;
                 }
                 var a = Project(latitude + delta, longitude, 0, source);
                 var b = Project(latitude, longitude + delta, 0, source);
@@ -48,7 +58,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 latitude += (dx * by - dy * bx) * scale;
                 longitude += (dy * ax - dx * ay) * scale;
             }
-            throw new ArgumentOutOfRangeException(nameof(north));
+            return false;
         }
 
         // Standard transverse Mercator series on GRS80.
