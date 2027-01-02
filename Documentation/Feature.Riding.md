@@ -24,6 +24,8 @@ Compare steering by dragging toward the desired line with controlling how strong
 
 ## Camera
 
+The first camera test uses a rolling ball. Choose a slope on the map and tap **3D**. Check that the view opens downhill, follows changes of direction and stays readable through bounces. Return to **2D** to repeat the drop. See [camera and horizon](Technical.World.md#camera-and-horizon).
+
 Keep the rider and board readable in the lower part of the portrait view, leaving room to see the next turn. Test a sideways skid in particular. If the camera follows the board's nose too closely, the player can lose sight of where they are actually going.
 
 ## Learning through play

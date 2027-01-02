@@ -194,6 +194,7 @@ namespace Slothsoft.SnowGlobe.Map {
             Settled();
             Message("location.accuracy", fix.accuracy);
         }
+
         async void ToggleGround() {
             if (terrainLoad != null) {
                 CloseGround();
@@ -225,8 +226,6 @@ namespace Slothsoft.SnowGlobe.Map {
                     return;
                 }
                 screen.AddToClassList("terrain-visible");
-                zoomIn.SetEnabled(true);
-                zoomOut.SetEnabled(true);
                 credit.Localize("ground.credit");
                 groundStatus.Localize("ground.range", patch.lowest, patch.highest);
             } catch (Exception) when (token.IsCancellationRequested) {
@@ -289,7 +288,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Down(PointerDownEvent e) {
-            if (e.button != 0 || second != -1) {
+            if (terrainLoad != null || e.button != 0 || second != -1) {
                 return;
             }
             if (first == -1) {
@@ -355,9 +354,6 @@ namespace Slothsoft.SnowGlobe.Map {
 
         void Change(Vector2 from, Vector2 to, float zoom) {
             if (terrainLoad != null) {
-                if (ground.visible) {
-                    ground.Orbit(to - from, zoom);
-                }
                 return;
             }
             if (zoom == 1) {

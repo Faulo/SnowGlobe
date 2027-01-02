@@ -38,9 +38,9 @@ HTTP 202 means preparation continues. Follow `Retry-After` until the window arri
 
 ## Camera and horizon
 
-The map ring marks the orbit pivot's horizontal coordinates. Save the displayed centre before rounding the lookup key. Convert this point to the EPSG grid reported in SGH1, subtract the patch centre including the half-cell offset, then cast down against the loaded terrain. A missing surface returns to 2D. Place the pivot 2 m above the hit. Pitch spans −90° to +90° with free yaw. Use the orbit rotation directly at both poles.
+The map ring marks the drop point. Save the displayed centre before rounding the lookup key. Convert this point to the EPSG grid reported in SGH1, subtract the patch centre including the half-cell offset, then cast down against the loaded terrain. A missing surface returns to 2D. Spawn the centre of a 1 m Rigidbody sphere 5 m above the hit. Raycast straight down from the spawn point and project gravity onto the collider's tangent plane to find the initial downhill heading. Use grid north on flat ground. Gravity and contact with the ground drive the ball.
 
-Keep the requested camera distance between 2 and 700 m. Sweep a sphere sized to cover the near plane from the pivot towards the eye. Stop just before the first obstruction. Clear ground restores the requested zoom. At the straight-up pole the camera rests on the surface directly below the pivot. Repeat the sweep when new nearby collision arrives.
+Cinemachine Third Person Follow tracks a separate transform at the ball's interpolated position. Smoothly steer its yaw towards horizontal velocity above 0.5 m/s and keep the last direction at rest. Pitch follows the local slope and holds during jumps. The ball's spin never rotates the camera. Start 6.5 m behind the target and let obstacle avoidance pull the camera closer to clear terrain. Rotation Composer keeps the ball below centre. The 3D view takes no camera input. Closing it destroys the ball, disables the brain and restores the map camera.
 
 The active window consists of three levels centred on one native patch. Each ring contains eight possible tiles around the preceding square. The full footprint is 4608 × 4608 m. Coverage stops at the provider boundary. The elevation label describes the central patch.
 
@@ -50,7 +50,9 @@ The active window consists of three levels centred on one native patch. Each rin
 | Middle ring | 512 m | 4 m | 512 px |
 | Outer ring | 1536 m | 12 m | 512 px |
 
-After 180 ms of stillness, intersect the camera frustum with estimated tile bounds and prioritise nearby tiles. Replace estimates with mesh bounds as data arrives. Cancel offscreen requests and keep completed tiles for the rest of the orbit. At most two geometry and two photo requests run concurrently. A missing neighbour leaves the central view usable.
+Every 250 ms, intersect the moving camera frustum with estimated tile bounds and prioritise tiles nearest the ball. Replace estimates with mesh bounds as data arrives. Always include tiles within 150 m, adding mesh colliders when they enter this range. Cancel other offscreen requests and retain completed tiles for the run. At most two geometry and two photo requests run concurrently.
+
+Before each physics step, check for ground at the predicted position. Hold the ball at a gap and restore velocity and spin if the terrain arrives. At the edge of the fixed window or a permanent gap, return to 2D to start another run.
 
 The server's `horizon` layer selects unmodified Float32 samples from the original grid for the SGL1 display meshes. The inner edge profiles use the finer spacing. Split each boundary triangle into a fan to meet those vertices, matching the central Terrain's stored Y values. Only neighbours within the camera's reach need mesh colliders. Fetch `horizon-image` when showing aerial imagery. Both layers share the central lookup key plus a size and signed tile offset. Cache by native footprint under `Map/v1/SGL1`. Reopen in airplane mode to check reuse. Closing 3D releases all terrain, mesh and image resources.
 

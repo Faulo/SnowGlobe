@@ -4,28 +4,25 @@ using UnityEngine;
 namespace Slothsoft.SnowGlobe.Map {
     // The inactive scene template keeps Unity's terrain resources in the Android build.
     sealed class GroundView : MonoBehaviour {
-        public const float MAX_DISTANCE = 700;
+        [SerializeField] private BallFollow follow;
         [SerializeField] private Terrain template;
         [SerializeField] private Camera mapCamera;
         [SerializeField] private Light sunlight;
         [SerializeField] private Material distantGround;
         public Material horizonMaterial => distantGround;
         public int terrainLayer => template.gameObject.layer;
-        public Vector3 pivot { get; private set; }
 
         readonly Terrain[] terrains = new Terrain[4];
         readonly TerrainData[] data = new TerrainData[4];
         readonly TerrainLayer[] layers = new TerrainLayer[4];
         Texture2D aerial;
         Horizon horizon;
-        float pitch;
-        float yaw;
-        float distance;
         Vector3 oldPosition;
         Quaternion oldRotation;
         Color oldBackground;
         float oldNear;
         float oldFar;
+        float oldFov;
         int oldMask;
         public bool visible { get; private set; }
         public bool snow { get; private set; }
@@ -38,11 +35,9 @@ namespace Slothsoft.SnowGlobe.Map {
             oldBackground = mapCamera.backgroundColor;
             oldNear = mapCamera.nearClipPlane;
             oldFar = mapCamera.farClipPlane;
+            oldFov = mapCamera.fieldOfView;
             visible = true;
             int origin = Mathf.FloorToInt(patch.lowest);
-            pitch = 48;
-            yaw = 0;
-            distance = 420;
             for (int i = 0; i < terrains.Length; i++) {
                 int x = i % 2;
                 int z = i / 2;
@@ -87,19 +82,18 @@ namespace Slothsoft.SnowGlobe.Map {
             if (!Physics.Raycast(above, Vector3.down, out var surface, above.y + 1, mask, QueryTriggerInteraction.Ignore)) {
                 return false;
             }
-            pivot = surface.point + Vector3.up * 2;
+            if (!follow.Drop(surface.point, mask)) {
+                return false;
+            }
             horizon = new Horizon(this, patch, store, key, token);
             snow = true;
             sunlight.enabled = true;
-            mapCamera.cullingMask = mask;
-            mapCamera.nearClipPlane = 0.06f;
-            mapCamera.farClipPlane = 4500;
+            mapCamera.cullingMask = mask | 1 << follow.ballLayer;
             mapCamera.backgroundColor = new Color(0.52f, 0.67f, 0.89f);
-            Reposition();
             return true;
         }
 
-        void Update() => horizon?.Tick(mapCamera);
+        void LateUpdate() => horizon?.Tick(mapCamera, follow.transform.position);
 
         // Match the exact quantized central surface, including its Y offset.
         public float BoundaryHeight(int x, int z, float fallback) {
@@ -136,40 +130,14 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        public void Orbit(Vector2 delta, float zoom) {
-            pitch = Mathf.Clamp(pitch + delta.y * 0.25f, -90, 90);
-            yaw = Mathf.Repeat(yaw - delta.x * 0.4f, 360);
-            distance = Mathf.Clamp(distance / zoom, 2, MAX_DISTANCE);
-            Reposition();
-        }
-
-        public void Reposition() {
-            var rotation = Quaternion.Euler(pitch, yaw, 0);
-            var direction = pitch == -90 ? Vector3.down : rotation * Vector3.back;
-            float radius = mapCamera.nearClipPlane * Mathf.Tan(mapCamera.fieldOfView * Mathf.Deg2Rad / 2)
-                * Mathf.Sqrt(1 + mapCamera.aspect * mapCamera.aspect);
-            float length = CameraDistance(pivot, direction, distance, radius, mapCamera.cullingMask);
-            mapCamera.transform.SetPositionAndRotation(pivot + direction * length, rotation);
-            horizon.Changed();
-        }
-
-        // Keep the requested zoom so that clearing a ridge restores it. A sphere around
-        // the near plane protects its corners. At the lower pole that plane faces up.
-        internal static float CameraDistance(Vector3 pivot, Vector3 direction, float requested, float radius, int mask) {
-            if (direction.Equals(Vector3.down)) {
-                return Mathf.Min(2, requested);
-            }
-            if (Physics.SphereCast(pivot, radius, direction, out var hit, requested, mask, QueryTriggerInteraction.Ignore)) {
-                return Mathf.Max(0, hit.distance - 0.01f);
-            }
-            return requested;
-        }
-
         public void Hide() {
             if (!visible) {
                 return;
             }
             visible = false;
+            if (follow != null) {
+                follow.Stop();
+            }
             horizon?.Dispose();
             horizon = null;
             // Scene unload can destroy the camera or light before the menu is disabled.
@@ -178,6 +146,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 mapCamera.cullingMask = oldMask;
                 mapCamera.nearClipPlane = oldNear;
                 mapCamera.farClipPlane = oldFar;
+                mapCamera.fieldOfView = oldFov;
                 mapCamera.backgroundColor = oldBackground;
             }
             if (sunlight != null) {

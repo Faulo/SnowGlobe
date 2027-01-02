@@ -230,7 +230,7 @@ Button {
     margin-bottom: 6px;
 }
 
-#surface, #ground-status, .terrain-open #locate, .terrain-open #map-status,
+#surface, #ground-status, .terrain-open #locate, .terrain-open #map-status, .terrain-open #zoom,
 .terrain-open #scale, .terrain-visible .map-tile {
     display: none;
 }

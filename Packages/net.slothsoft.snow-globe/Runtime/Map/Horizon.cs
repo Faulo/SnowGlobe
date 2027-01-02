@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace Slothsoft.SnowGlobe.Map {
-    // At most sixteen resident tiles for one stationary pivot. Retain them across rotations.
+    // At most sixteen resident tiles around the starting patch, retained for the run.
     sealed class Horizon : IDisposable {
         sealed class Cell {
             public HorizonTile tile;
@@ -18,6 +18,8 @@ namespace Slothsoft.SnowGlobe.Map {
             public CancellationTokenSource request;
             public bool missing;
             public bool visible;
+            public bool nearby;
+            public bool collision;
             public float retry;
         }
 
@@ -33,9 +35,6 @@ namespace Slothsoft.SnowGlobe.Map {
         int loaders;
         int images;
         float refreshAt;
-        float aspect;
-        bool dirty;
-        bool pending;
 
         public Horizon(GroundView view, GroundPatch patch, MapStore store, string key, CancellationToken token) {
             this.view = view;
@@ -59,30 +58,21 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        public void Changed() {
-            dirty = true;
-            refreshAt = Time.unscaledTime + 0.18f;
-        }
-
-        public void Tick(Camera camera) {
-            if (camera.aspect != aspect) {
-                aspect = camera.aspect;
-                view.Reposition();
-            }
-            if (token.IsCancellationRequested || (!dirty && !pending) || Time.unscaledTime < refreshAt) {
+        public void Tick(Camera camera, Vector3 position) {
+            if (token.IsCancellationRequested || Time.unscaledTime < refreshAt) {
                 return;
             }
-            if (dirty) {
-                dirty = false;
-                GeometryUtility.CalculateFrustumPlanes(camera, planes);
-                foreach (var cell in cells) {
-                    cell.visible = GeometryUtility.TestPlanesAABB(planes, cell.bounds);
-                    if (!cell.visible) {
-                        cell.request?.Cancel();
-                    }
+            // The follow camera is always moving. Refresh on a timer instead of waiting for stillness.
+            GeometryUtility.CalculateFrustumPlanes(camera, planes);
+            foreach (var cell in cells) {
+                cell.nearby = cell.bounds.SqrDistance(position) < 150 * 150;
+                cell.visible = cell.nearby || GeometryUtility.TestPlanesAABB(planes, cell.bounds);
+                if (!cell.visible) {
+                    cell.request?.Cancel();
+                } else if (cell.nearby && cell.mesh != null && !cell.collision) {
+                    EnableCollision(cell);
                 }
             }
-            pending = false;
             while (loaders < 2 || images < 2) {
                 Cell next = null;
                 float best = float.PositiveInfinity;
@@ -95,10 +85,9 @@ namespace Slothsoft.SnowGlobe.Map {
                         continue;
                     }
                     if (cell.retry > Time.unscaledTime) {
-                        pending = true;
                         continue;
                     }
-                    float distance = cell.bounds.SqrDistance(camera.transform.position);
+                    float distance = cell.bounds.SqrDistance(position);
                     if (distance < best) {
                         best = distance;
                         next = cell;
@@ -150,11 +139,8 @@ namespace Slothsoft.SnowGlobe.Map {
                     cell.renderer.sharedMaterial = view.horizonMaterial;
                     cell.renderer.shadowCastingMode = ShadowCastingMode.Off;
                     cell.bounds = cell.renderer.bounds;
-                    // Camera distance is bounded. Only meshes within reach need collision.
-                    if (cell.bounds.SqrDistance(view.pivot) <= GroundView.MAX_DISTANCE * GroundView.MAX_DISTANCE) {
-                        cell.owner.AddComponent<MeshCollider>().sharedMesh = cell.mesh;
-                        Physics.SyncTransforms();
-                        view.Reposition();
+                    if (cell.nearby) {
+                        EnableCollision(cell);
                     }
                 }
             } catch (Exception) when (request.IsCancellationRequested) {
@@ -169,8 +155,12 @@ namespace Slothsoft.SnowGlobe.Map {
                 } else {
                     loaders--;
                 }
-                pending = true;
             }
+        }
+
+        static void EnableCollision(Cell cell) {
+            cell.owner.AddComponent<MeshCollider>().sharedMesh = cell.mesh;
+            cell.collision = true;
         }
 
         void Apply(Cell cell) {
@@ -184,7 +174,6 @@ namespace Slothsoft.SnowGlobe.Map {
                     Apply(cell);
                 }
             }
-            pending = true;
         }
 
         public void Dispose() {

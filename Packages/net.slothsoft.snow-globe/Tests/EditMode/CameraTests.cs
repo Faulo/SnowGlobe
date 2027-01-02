@@ -15,23 +15,30 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
             Assert.That(fix.north, Is.EqualTo(z).Within(0.02));
         }
 
+        [TestCase(0, 0, 0)]
+        [TestCase(1, 0, 90)]
+        [TestCase(-1, 1, -45)]
+        [TestCase(0, -1, 180)]
+        public void StartsFacingDownhillAndIgnoresBounces(float x, float z, float yaw) {
+            var heading = new BallFollow.Heading(new Vector3(x, 2, z).normalized);
+            var initial = heading.rotation;
+            Assert.That(Mathf.DeltaAngle(initial.eulerAngles.y, yaw), Is.EqualTo(0).Within(0.01));
+            heading.Track(new Vector3(0.1f, 20, -0.1f), null, 0.1f);
+            Assert.That(Quaternion.Angle(heading.rotation, initial), Is.LessThan(0.1));
+        }
+
         [Test]
-        public void ABlockedOrbitStopsAtTheFirstRidgeEvenWithAClearEndpoint() {
-            var ridge = new GameObject("Test ridge") { layer = 31 };
-            try {
-                var pivot = new Vector3(1000, 12, 1000);
-                ridge.transform.position = pivot + Vector3.forward * 10;
-                ridge.AddComponent<BoxCollider>().size = new Vector3(20, 10, 2);
-                Physics.SyncTransforms();
-                float Distance(Vector3 direction, float zoom) => GroundView.CameraDistance(pivot, direction, zoom, 0.1f, 1 << 31);
-                Assert.That(Distance(Vector3.forward, 100), Is.InRange(8.87f, 8.91f));
-                Assert.That(Distance(Vector3.forward, 5), Is.EqualTo(5));
-                Assert.That(Distance(Vector3.back, 100), Is.EqualTo(100));
-                Assert.That(Distance(Vector3.up, 100), Is.EqualTo(100));
-                Assert.That(Distance(Vector3.down, 100), Is.EqualTo(2));
-            } finally {
-                Object.DestroyImmediate(ridge);
+        public void SmoothlyTurnsToFollowHorizontalMotionAndKeepsHeadingAtRest() {
+            var heading = new BallFollow.Heading(Vector3.up);
+            var motion = new Vector3(8, -4, 0);
+            heading.Track(motion, null, 0);
+            heading.Track(motion, Vector3.up, 0.1f);
+            Assert.That(heading.rotation.eulerAngles.y, Is.InRange(0.01f, 30f));
+            for (int i = 0; i < 180; i++) {
+                heading.Track(motion, Vector3.up, 1f / 60);
             }
+            heading.Track(Vector3.zero, Vector3.up, 1);
+            Assert.That(heading.rotation.eulerAngles.y, Is.EqualTo(90).Within(0.1));
         }
     }
 }

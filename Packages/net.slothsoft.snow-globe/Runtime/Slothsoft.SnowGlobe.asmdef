@@ -3,6 +3,7 @@
     "rootNamespace": "Slothsoft.SnowGlobe",
     "references": [
         "Slothsoft.UnityExtensions",
+        "Unity.Cinemachine",
         "Unity.InputSystem",
         "Unity.Localization"
     ]

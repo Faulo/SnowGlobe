@@ -16,7 +16,9 @@ Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwie
 
 On Android the app asks for location access at startup. With permission it requests updates about every 10 seconds while in the foreground. **You are here** (**Mein Standort**) becomes available after the first fix. Tap it to jump immediately to the blue dot at the current zoom. The app keeps the latest position across restarts without expiry, so it can be out of date if GPS is off. New fixes move the dot and leave your chosen view alone.
 
-Centre the targeting ring on the point you want to inspect and tap **3D**. The camera orbits two metres above that point. Drag to rotate and tilt from straight down to straight up. Pinch or use **+** and **−** to zoom. If a slope gets in the way the camera moves closer. Looking toward the horizon loads more distant terrain as needed, up to a 4.6 km square. Switch between **Snow** and **Aerial** to compare the relief with the imagery. **2D** cancels loading and returns to the map. Downloaded terrain and photos work offline.
+Centre the targeting ring on a slope and tap **3D**. A one-metre ball drops from five metres above that spot. The camera starts facing downhill, then follows the ball automatically as it rolls and bounces. On flat ground the ball can come to rest. Switch between **Snow** and **Aerial** to compare surfaces. Tap **2D** to end the run or cancel loading, then choose another start or tap **3D** to retry.
+
+Terrain and photos are cached for offline use. The ball waits if the next piece of ground is missing. At the edge of coverage or the 4.6 km square around the start, return to **2D** to pick a new spot.
 
 The server supplies aerial imagery for Saxony and Bavaria. It determines coverage for each tile. While zooming, the map scales existing photos until the new ones are available. The map restores the last view and reuses photos stored on the device. New areas and previously unseen detail levels need a connection. See [map streaming and storage](Documentation/Technical.World.md).
 
