@@ -19,7 +19,9 @@ namespace Slothsoft.SnowGlobe.Player {
         RigidbodyConstraints original;
         RideGesture.Snap pending;
         bool held;
-        float compression;
+        bool leaptThisStep;
+        bool jumping;
+        float height = 1;
 
         void Awake() {
             body = GetComponent<Rigidbody>();
@@ -32,19 +34,30 @@ namespace Slothsoft.SnowGlobe.Player {
 
         void OnDestroy() => Destroy(sliding);
 
-        public void Press(float y, long time) {
-            gesture.Begin(y, time);
+        public void Press(Vector2 point, long time) {
+            gesture.Begin(point, time);
             held = true;
-            if (!body.isKinematic) {
-                body.angularVelocity = Vector3.zero;
-            }
-            body.constraints = original | RigidbodyConstraints.FreezeRotation;
+            LockRotation();
             SetGrip();
             sphere.sharedMaterial = sliding;
         }
 
-        public void Drag(float y, long time) {
-            var snap = gesture.Move(y, time);
+        void LockRotation() {
+            if (!body.isKinematic) {
+                body.angularVelocity = Vector3.zero;
+            }
+            body.constraints = original | RigidbodyConstraints.FreezeRotation;
+        }
+
+        void OnCollisionEnter() {
+            // The takeoff contact can arrive after Step. Only re-lock on a subsequent landing.
+            if (held && !leaptThisStep && !body.freezeRotation) {
+                LockRotation();
+            }
+        }
+
+        public void Drag(Vector2 point, long time) {
+            var snap = gesture.Move(point, time);
             if (snap.strength > 0) {
                 pending = snap;
             }
@@ -67,12 +80,14 @@ namespace Slothsoft.SnowGlobe.Player {
                 Lift();
             }
             pending = default;
-            compression = 0;
+            jumping = false;
+            height = 1;
             PoseBall();
         }
 
         // Consume once on the physics clock, even when the finger lifted between ticks.
         public void Step(Vector3 forward, int terrainMask) {
+            leaptThisStep = false;
             var snap = pending;
             pending = default;
             if (snap.strength == 0 || body.isKinematic) {
@@ -87,7 +102,8 @@ namespace Slothsoft.SnowGlobe.Player {
             if (Vector3.Dot(velocity, hit.normal) > 1) {
                 return;
             }
-            if (snap.jump) {
+            jumping = snap.jump;
+            if (jumping) {
                 // Reach the requested vertical speed even on a steep descent.
                 body.AddForce(Vector3.up * Mathf.Max(0, jumpSpeed * snap.strength - velocity.y), ForceMode.VelocityChange);
             } else {
@@ -95,23 +111,34 @@ namespace Slothsoft.SnowGlobe.Player {
                 if (along.sqrMagnitude < 0.25f) {
                     along = Vector3.ProjectOnPlane(forward, hit.normal);
                 }
-                var boost = along.normalized * leapSpeed + hit.normal * leapLift;
-                body.AddForce(boost * snap.strength, ForceMode.VelocityChange);
+                var right = Vector3.Cross(hit.normal, along);
+                var direction = (along + right * snap.lateral).normalized;
+                var boost = direction * (leapSpeed * snap.strength);
+                body.AddForce(boost + hit.normal * (leapLift * snap.strength), ForceMode.VelocityChange);
+                leaptThisStep = true;
+                body.constraints = original;
+                body.angularVelocity = Vector3.Cross(hit.normal, boost) / sphere.radius;
             }
         }
 
         void LateUpdate() {
-            float target = held ? gesture.crouch : 0;
-            if (compression == 0 && target == 0) {
+            float target = held ? 1 - 0.45f * gesture.crouch : 1;
+            if (jumping) {
+                float rise = body.linearVelocity.y;
+                jumping = rise > 0 && jumpSpeed > 0;
+                if (jumping) {
+                    target = 1 + 0.45f * Mathf.Clamp01(rise / jumpSpeed);
+                }
+            }
+            if (height == 1 && target == 1) {
                 return;
             }
-            compression = Mathf.MoveTowards(compression, target, 10 * Time.deltaTime);
+            height = Mathf.MoveTowards(height, target, 10 * Time.deltaTime);
             PoseBall();
         }
 
         void PoseBall() {
-            // Compress in world Y regardless of the stripe orientation. Keep the collider round.
-            float height = 1 - 0.45f * compression;
+            // Scale along world Y and keep X * Y * Z constant, independent of the stripes' rotation.
             float width = 1 / Mathf.Sqrt(height);
             var rotation = transform.rotation;
             squash.localRotation = Quaternion.Inverse(rotation);

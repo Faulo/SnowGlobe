@@ -22,7 +22,7 @@ On Android the app asks for location access at startup. With permission it reque
 
 Pan the map until the striped ball is over a slope and tap **3D**. The camera zooms down to the ball, which drops from five metres above that spot. The camera starts facing downhill, then follows automatically. Switch between **Snow** and **Aerial** to compare surfaces.
 
-In **3D**, hold one finger on the terrain to slide. Pull down to crouch and reduce friction. Flick up from neutral for a short forward leap, or pull down at least 9% of the screen height before flicking up for a vertical jump. Faster flicks give stronger takeoffs. Release to roll again. The left mouse button works in the Editor.
+In **3D**, hold one finger on the terrain to slide. Pull down to crouch and reduce friction. Flick up from neutral for a short forward leap, or flick diagonally up-left or up-right to aim it. Faster flicks give stronger leaps and more spin. Pull down at least 9% of the screen height before flicking up for a vertical jump. The ball stretches as it rises. Release to roll again. The left mouse button works in the Editor.
 
 Tap **2D** to freeze the ball and zoom out to its current position at your previous map scale. Tap **3D** to resume with the same speed and spin, or move the map centre to choose a new drop. You can reverse the transition by tapping the switch again. Returning to **Menu** ends the run.
 

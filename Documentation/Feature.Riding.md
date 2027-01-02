@@ -17,11 +17,11 @@ The ball stands in for the rider. The same finger controls the slide, crouch and
 | Hold still | Lock rotation and slide while keeping momentum. |
 | Pull down | Squash progressively and reduce friction. Full crouch takes 18% of the view height. |
 | Ease back up | Stand up without launching. |
-| Flick up from less than half crouch | Leap a short distance in the direction of travel. At rest use the camera heading. |
-| Flick up from half crouch or deeper | Jump vertically while keeping horizontal momentum. |
+| Flick up from less than half crouch | Leap in the direction of travel, using the camera heading at rest. Aim up-left or up-right to angle the boost by up to 45°. Stronger leaps spin faster. |
+| Flick up from half crouch or deeper | Jump vertically while keeping horizontal momentum. Stretch tall and narrow on the way up, then return to round at the apex. |
 | Lift the finger | Restore normal rolling. Touch again for another takeoff. |
 
-Depth at the start of the flick decides which move to use. Faster flicks increase takeoff speed. Takeoff requires ground contact. On a phone, compare two flick speeds from each stance and check whether the visible squash makes the threshold easy to judge.
+Depth at the start of the flick decides which move to use. Only the upward stroke aims a leap. Sideways drift during a crouch has no effect on a jump. Faster flicks increase takeoff speed. Takeoff requires ground contact. Keeping the finger down through a leap resumes the slide on landing. On a phone, compare two flick speeds from each stance and check whether the visible squash makes the threshold easy to judge.
 
 ## Future steering experiments
 

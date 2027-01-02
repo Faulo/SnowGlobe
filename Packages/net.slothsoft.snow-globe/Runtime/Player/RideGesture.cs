@@ -14,60 +14,71 @@ namespace Slothsoft.SnowGlobe.Player {
         public readonly struct Snap {
             public readonly bool jump;
             public readonly float strength;
-            public Snap(bool jump, float strength) {
+            public readonly float lateral;
+            public Snap(bool jump, float strength, float lateral) {
                 this.jump = jump;
                 this.strength = strength;
+                this.lateral = lateral;
             }
         }
 
         float origin;
-        float last;
+        Vector2 last;
         long lastTime;
-        float travel;
+        Vector2 travel;
         float duration;
         float startDepth;
         bool fired;
 
-        public float crouch => Mathf.Clamp01((last - origin) / fullCrouch);
+        public float crouch => Mathf.Clamp01((last.y - origin) / fullCrouch);
 
-        public void Begin(float y, long milliseconds) {
-            origin = last = y;
+        public void Begin(Vector2 point, long milliseconds) {
+            origin = point.y;
+            last = point;
             lastTime = milliseconds;
-            travel = duration = 0;
+            ResetStroke();
             fired = false;
         }
 
-        public Snap Move(float y, long milliseconds) {
+        void ResetStroke() {
+            travel = Vector2.zero;
+            duration = 0;
+        }
+
+        public Snap Move(Vector2 point, long milliseconds) {
             float depth = crouch;
-            float up = last - y;
+            var delta = point - last;
             // A stationary finger may produce no events until the first frame of the flick.
             float elapsed = Mathf.Max((milliseconds - lastTime) * 0.001f, 0.001f);
             if (elapsed > 0.15f) {
-                travel = duration = 0;
+                ResetStroke();
                 elapsed = 1f / 30;
             }
-            last = y;
+            last = point;
             lastTime = milliseconds;
             if (fired) {
                 return default;
             }
-            if (up < snapSpeed * elapsed) {
-                travel = duration = 0;
+            if (-delta.y < snapSpeed * elapsed) {
+                ResetStroke();
                 return default;
             }
-            if (travel == 0) {
+            if (duration == 0) {
                 startDepth = depth;
             }
-            travel += up;
+            travel += delta;
             duration += elapsed;
-            if (travel < snapDistance) {
+            float up = -travel.y;
+            if (up < snapDistance) {
                 return default;
             }
             fired = true;
-            float speed = travel / duration;
-            float effort = Mathf.InverseLerp(snapSpeed, Mathf.Max(snapSpeed + 0.01f, maximumSpeed), speed);
             bool jump = startDepth >= jumpThreshold || Mathf.Approximately(startDepth, jumpThreshold);
-            return new Snap(jump, Mathf.Lerp(0.25f, 1, effort));
+            // Only the upward stroke steers. Limit the sideways component to a 45 degree diagonal.
+            float side = jump ? 0 : Mathf.Clamp(travel.x, -up, up);
+            float speed = new Vector2(side, up).magnitude / duration;
+            float effort = Mathf.InverseLerp(snapSpeed, Mathf.Max(snapSpeed + 0.01f, maximumSpeed), speed);
+            return new Snap(jump, Mathf.Lerp(0.25f, 1, effort), side / up);
         }
     }
 }

@@ -10,8 +10,7 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
         BallFollow follow;
         GameObject slope;
 
-        [UnityTest]
-        public IEnumerator SlideSquashAndTakeOffWithoutChangingTheCollider() {
+        IEnumerator LoadFlatRun() {
             yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
             follow = Object.FindFirstObjectByType<BallFollow>();
             slope = new GameObject("Flat run");
@@ -21,13 +20,48 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             Physics.SyncTransforms();
             follow.Spawn();
             Assert.That(follow.Prepare(Vector3.zero, 1), Is.True);
+            follow.Resume();
+        }
+
+        [UnityTest]
+        public IEnumerator DiagonalLeapsSpinInTheDirectionOfTheBoost() {
+            yield return LoadFlatRun();
+            var ball = Object.FindFirstObjectByType<Rigidbody>();
+            var rider = follow.controller;
+            float previousSpin = 0;
+            foreach (int side in new[] { -1, 1 }) {
+                ball.position = Vector3.up * 0.501f;
+                ball.linearVelocity = Vector3.forward;
+                rider.Press(new Vector2(0, 0.5f), 0);
+                rider.Drag(new Vector2(side * 0.06f, 0.44f), side < 0 ? 70 : 20);
+                if (side < 0) {
+                    rider.Lift();
+                }
+                yield return new WaitForFixedUpdate();
+                var boost = ball.linearVelocity - Vector3.forward;
+                Assert.That(boost.x * side, Is.Positive);
+                Assert.That(boost.z, Is.EqualTo(boost.x * side).Within(0.05f));
+                var spin = ball.angularVelocity;
+                Assert.That(spin.x, Is.EqualTo(2 * boost.z).Within(0.05f));
+                Assert.That(spin.z, Is.EqualTo(-2 * boost.x).Within(0.05f));
+                Assert.That(spin.magnitude, Is.GreaterThan(previousSpin));
+                previousSpin = spin.magnitude;
+            }
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(ball.freezeRotation, Is.True, "Still holding after landing");
+            rider.Lift();
+            Assert.That(ball.freezeRotation, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SlideSquashAndTakeOffWithoutChangingTheCollider() {
+            yield return LoadFlatRun();
             var ball = Object.FindFirstObjectByType<Rigidbody>();
             var sphere = ball.GetComponent<SphereCollider>();
             var material = sphere.sharedMaterial;
             var rider = follow.controller;
-            follow.Resume();
-            rider.Press(0.6f, 0);
-            rider.Drag(0.4f, 50);
+            rider.Press(new Vector2(0, 0.6f), 0);
+            rider.Drag(new Vector2(0, 0.4f), 50);
             rider.Lift();
             yield return new WaitForFixedUpdate();
             Assert.That(ball.linearVelocity.z, Is.Zero, "No midair leap");
@@ -35,11 +69,11 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             ball.position = Vector3.up * 0.501f;
             ball.linearVelocity = Vector3.forward;
             ball.angularVelocity = Vector3.right * 2;
-            rider.Press(0.3f, 500);
+            rider.Press(new Vector2(0, 0.3f), 500);
             Assert.That(ball.freezeRotation, Is.True);
             Assert.That(ball.angularVelocity, Is.EqualTo(Vector3.zero));
             float grip = sphere.sharedMaterial.dynamicFriction;
-            rider.Drag(0.5f, 750);
+            rider.Drag(new Vector2(0, 0.5f), 750);
             Assert.That(sphere.sharedMaterial.dynamicFriction, Is.LessThan(grip));
             yield return new WaitForSeconds(0.15f);
             Assert.That(sphere.bounds.size.y, Is.EqualTo(1).Within(0.001));
@@ -51,24 +85,38 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             }
             Assert.That(bounds.size.y, Is.EqualTo(0.55f).Within(0.01));
             Assert.That(bounds.min.y, Is.EqualTo(sphere.bounds.min.y).Within(0.01));
-            rider.Drag(0.32f, 800);
+            AssertShape(mesh, false);
+            rider.Drag(new Vector2(0, 0.32f), 800);
             rider.Lift();
             Assert.That(ball.freezeRotation, Is.False);
             Assert.That(sphere.sharedMaterial, Is.SameAs(material));
             yield return new WaitForFixedUpdate();
             Assert.That(ball.linearVelocity.y, Is.GreaterThan(5), "Jump survives finger release");
             Assert.That(ball.linearVelocity.z, Is.InRange(0.5f, 1.1f));
+            yield return new WaitForSeconds(0.15f);
+            AssertShape(mesh, true);
+            Assert.That(sphere.bounds.size.y, Is.EqualTo(1).Within(0.001));
+            yield return new WaitForSeconds(0.55f);
+            Assert.That(mesh.transform.parent.localScale, Is.EqualTo(Vector3.one));
 
             ball.position = Vector3.up * 0.501f;
             ball.linearVelocity = Vector3.zero;
-            rider.Press(0.4f, 1000);
-            rider.Drag(0.25f, 1050);
+            rider.Press(new Vector2(0, 0.4f), 1000);
+            rider.Drag(new Vector2(0, 0.25f), 1050);
             yield return new WaitForFixedUpdate();
             Assert.That(ball.linearVelocity.z, Is.GreaterThan(3), "Leap follows heading from rest");
             Assert.That(ball.linearVelocity.y, Is.InRange(1f, 2f));
+            Assert.That(ball.angularVelocity.x, Is.GreaterThan(7.5f));
             follow.Suspend();
             Assert.That(ball.freezeRotation, Is.False);
             Assert.That(sphere.sharedMaterial, Is.SameAs(material));
+        }
+
+        static void AssertShape(MeshFilter mesh, bool stretched) {
+            var scale = mesh.transform.parent.localScale;
+            Assert.That(scale.y, stretched ? Is.GreaterThan(1.1f) : Is.LessThan(1f));
+            Assert.That(scale.x, Is.EqualTo(scale.z));
+            Assert.That(scale.x * scale.y * scale.z, Is.EqualTo(1).Within(0.001f));
         }
 
         [UnityTest]

@@ -443,7 +443,7 @@ namespace Slothsoft.SnowGlobe.Map {
             hideMessage.ExecuteLater(5000);
         }
 
-        float RideY(Vector3 point) => point.y / Mathf.Max(1, ride.contentRect.height);
+        Vector2 RidePoint(Vector3 point) => (Vector2)point / Mathf.Max(1, ride.contentRect.height);
 
         void RideDown(PointerDownEvent e) {
             if (mode != Mode.Following || finger != -1 || e.button != 0) {
@@ -451,18 +451,18 @@ namespace Slothsoft.SnowGlobe.Map {
             }
             finger = e.pointerId;
             ride.CapturePointer(finger);
-            ground.controller.Press(RideY(e.localPosition), e.timestamp);
+            ground.controller.Press(RidePoint(e.localPosition), e.timestamp);
         }
 
         void RideMove(PointerMoveEvent e) {
             if (finger == e.pointerId) {
-                ground.controller.Drag(RideY(e.localPosition), e.timestamp);
+                ground.controller.Drag(RidePoint(e.localPosition), e.timestamp);
             }
         }
 
         void RideUp(PointerUpEvent e) {
             if (finger == e.pointerId) {
-                ground.controller.Drag(RideY(e.localPosition), e.timestamp);
+                ground.controller.Drag(RidePoint(e.localPosition), e.timestamp);
                 ground.controller.Lift();
                 ReleaseRide();
             }

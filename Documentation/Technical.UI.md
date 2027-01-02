@@ -65,7 +65,9 @@ During the 3D run, `ride-input` captures the first pointer over the terrain. The
 
 Tune **Ball Controller** on **Ball Template** in MainMenu. `RideGesture` measures height fractions and event timestamps. A snap needs 4.5% upward travel at 0.65 view heights per second or faster. Strength reaches its maximum at 2.8 heights per second. The initial jump threshold is 50% crouch. Only one snap per contact reaches the physics step, including when a lift arrives in the same frame.
 
-The grip coefficient decreases from 0.12 to 0.01 during a slide. A separate mesh transform squashes to 55% height while the 1 m sphere collider stays round. A full forward leap adds 4 m/s along the surface and 1.8 m/s along its normal. A full vertical jump targets 6 m/s upward. These are starting values for phone tests.
+Both pointer axes use view height so a 45° flick has equal horizontal and vertical travel in portrait. Clamp lateral travel to the upward distance. A full leap adds 4 m/s along the surface in the chosen direction and 1.8 m/s along its normal. The spin axis is perpendicular to the normal and the boost. Dividing the tangential boost by the ball radius gives up to 8 rad/s. A crouched jump uses only the vertical gesture and targets up to 6 m/s upward.
+
+The grip coefficient decreases from 0.12 to 0.01 during a slide. The mesh squashes to 55% height in a full crouch and stretches toward 145% on a full jump, easing back to round as upward speed falls. Both X and Z scale by the inverse square root of the height factor to preserve volume. The 1 m sphere collider stays round.
 
 The [statistics panel](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=51-165) sits below the surface or location switch. Refresh it twice per second. Show latitude then longitude in decimal degrees for the displayed centre or moving ball. Add the ball centre's elevation in metres during a run. Show the magnitude of Rigidbody velocity in km/h and the average frames per second over the sampling interval.
 
