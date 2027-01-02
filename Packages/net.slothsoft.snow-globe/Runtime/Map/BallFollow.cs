@@ -1,3 +1,4 @@
+using Slothsoft.SnowGlobe.Player;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace Slothsoft.SnowGlobe.Map {
         Heading heading;
 
         public int ballLayer => template.gameObject.layer;
+        public BallController controller { get; private set; }
         public float speed => ball.isKinematic ? 0 : ball.linearVelocity.magnitude;
 
         public void Spawn() {
@@ -26,6 +28,7 @@ namespace Slothsoft.SnowGlobe.Map {
             ball.isKinematic = true;
             suspended = true;
             ball.gameObject.SetActive(true);
+            controller = ball.GetComponent<BallController>();
         }
 
         // Render just once per visit to the map, preserving the stripes' orientation.
@@ -57,6 +60,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         public void Suspend() {
+            controller.Cancel();
             suspended = true;
             Hold();
             transform.position = ball.position;
@@ -78,6 +82,7 @@ namespace Slothsoft.SnowGlobe.Map {
             } else if (ball.isKinematic) {
                 Release();
             }
+            controller.Step(transform.forward, terrainMask);
         }
 
         bool Supported() {
@@ -128,6 +133,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 ball.gameObject.SetActive(false);
                 Destroy(ball.gameObject);
                 ball = null;
+                controller = null;
             }
         }
 

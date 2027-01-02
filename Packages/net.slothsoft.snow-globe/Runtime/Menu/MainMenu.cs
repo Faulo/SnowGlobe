@@ -287,6 +287,8 @@ namespace Slothsoft.SnowGlobe.Menu {
         void OnApplicationFocus(bool focus) {
             if (focus) {
                 ResumeLocation();
+            } else {
+                map?.CancelRide();
             }
             if (focus && awaitingSettings) {
                 awaitingSettings = false;

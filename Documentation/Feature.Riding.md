@@ -6,9 +6,24 @@
 
 A small correction should change the line immediately and predictably. A longer input should let the rider hold a turn. Speed, slope, and the way the board meets the snow should matter enough that the player can learn to anticipate the result.
 
-*Tony Hawk's Pro Skater 2* sets the bar for control and the view from behind the rider. *Skate* is the reference for how much physical intent a player can express through input. The exact touch vocabulary is open.
+*Tony Hawk's Pro Skater 2* sets the bar for control and the view from behind the rider. *Skate* is the reference for how much physical intent a player can express through input.
 
-## First controller experiment
+## Ball controls
+
+The ball stands in for the rider. The same finger controls the slide, crouch and takeoff. Touch anywhere on the 3D terrain to set a neutral point. The camera stays automatic.
+
+| Gesture | Result |
+| --- | --- |
+| Hold still | Lock rotation and slide while keeping momentum. |
+| Pull down | Squash progressively and reduce friction. Full crouch takes 18% of the view height. |
+| Ease back up | Stand up without launching. |
+| Flick up from less than half crouch | Leap a short distance in the direction of travel. At rest use the camera heading. |
+| Flick up from half crouch or deeper | Jump vertically while keeping horizontal momentum. |
+| Lift the finger | Restore normal rolling. Touch again for another takeoff. |
+
+Depth at the start of the flick decides which move to use. Faster flicks increase takeoff speed. Takeoff requires ground contact. On a phone, compare two flick speeds from each stance and check whether the visible squash makes the threshold easy to judge.
+
+## Future steering experiments
 
 Try these actions on a wide, gentle slope with a clear runout. Use the same slope to compare different control schemes.
 

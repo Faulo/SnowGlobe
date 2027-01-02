@@ -11,6 +11,67 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
         GameObject slope;
 
         [UnityTest]
+        public IEnumerator SlideSquashAndTakeOffWithoutChangingTheCollider() {
+            yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+            follow = Object.FindFirstObjectByType<BallFollow>();
+            slope = new GameObject("Flat run");
+            var box = slope.AddComponent<BoxCollider>();
+            box.center = Vector3.down;
+            box.size = new Vector3(200, 2, 200);
+            Physics.SyncTransforms();
+            follow.Spawn();
+            Assert.That(follow.Prepare(Vector3.zero, 1), Is.True);
+            var ball = Object.FindFirstObjectByType<Rigidbody>();
+            var sphere = ball.GetComponent<SphereCollider>();
+            var material = sphere.sharedMaterial;
+            var rider = follow.controller;
+            follow.Resume();
+            rider.Press(0.6f, 0);
+            rider.Drag(0.4f, 50);
+            rider.Lift();
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.linearVelocity.z, Is.Zero, "No midair leap");
+
+            ball.position = Vector3.up * 0.501f;
+            ball.linearVelocity = Vector3.forward;
+            ball.angularVelocity = Vector3.right * 2;
+            rider.Press(0.3f, 500);
+            Assert.That(ball.freezeRotation, Is.True);
+            Assert.That(ball.angularVelocity, Is.EqualTo(Vector3.zero));
+            float grip = sphere.sharedMaterial.dynamicFriction;
+            rider.Drag(0.5f, 750);
+            Assert.That(sphere.sharedMaterial.dynamicFriction, Is.LessThan(grip));
+            yield return new WaitForSeconds(0.15f);
+            Assert.That(sphere.bounds.size.y, Is.EqualTo(1).Within(0.001));
+            // The rotated mesh's bounding box overestimates the sphere's actual height.
+            var mesh = ball.GetComponentInChildren<MeshFilter>();
+            var bounds = new Bounds(mesh.transform.position, Vector3.zero);
+            foreach (var vertex in mesh.sharedMesh.vertices) {
+                bounds.Encapsulate(mesh.transform.TransformPoint(vertex));
+            }
+            Assert.That(bounds.size.y, Is.EqualTo(0.55f).Within(0.01));
+            Assert.That(bounds.min.y, Is.EqualTo(sphere.bounds.min.y).Within(0.01));
+            rider.Drag(0.32f, 800);
+            rider.Lift();
+            Assert.That(ball.freezeRotation, Is.False);
+            Assert.That(sphere.sharedMaterial, Is.SameAs(material));
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.linearVelocity.y, Is.GreaterThan(5), "Jump survives finger release");
+            Assert.That(ball.linearVelocity.z, Is.InRange(0.5f, 1.1f));
+
+            ball.position = Vector3.up * 0.501f;
+            ball.linearVelocity = Vector3.zero;
+            rider.Press(0.4f, 1000);
+            rider.Drag(0.25f, 1050);
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.linearVelocity.z, Is.GreaterThan(3), "Leap follows heading from rest");
+            Assert.That(ball.linearVelocity.y, Is.InRange(1f, 2f));
+            follow.Suspend();
+            Assert.That(ball.freezeRotation, Is.False);
+            Assert.That(sphere.sharedMaterial, Is.SameAs(material));
+        }
+
+        [UnityTest]
         public IEnumerator DropsDownhillAndWaitsForGroundWithoutLosingMomentum() {
             yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
             follow = Object.FindFirstObjectByType<BallFollow>();

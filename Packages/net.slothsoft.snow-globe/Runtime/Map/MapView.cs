@@ -14,6 +14,8 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly VisualElement menu;
         readonly VisualElement screen;
         readonly VisualElement viewport;
+        readonly VisualElement ride;
+        int finger = -1;
         readonly VisualElement target;
         readonly Button zoomIn;
         readonly Button zoomOut;
@@ -82,6 +84,7 @@ namespace Slothsoft.SnowGlobe.Map {
             menu = root.Q("landscape");
             screen = root.Q("map");
             viewport = screen.Q("viewport");
+            ride = screen.Q("ride-input");
             target = screen.Q("terrain-target");
             if (ground != null) {
                 target.style.backgroundImage = Background.FromRenderTexture(ground.OpenMap());
@@ -121,10 +124,16 @@ namespace Slothsoft.SnowGlobe.Map {
             viewport.RegisterCallback<PointerCancelEvent>(Cancel);
             viewport.RegisterCallback<PointerCaptureOutEvent>(Lost);
             viewport.RegisterCallback<WheelEvent>(Wheel);
+            ride.RegisterCallback<PointerDownEvent>(RideDown);
+            ride.RegisterCallback<PointerMoveEvent>(RideMove);
+            ride.RegisterCallback<PointerUpEvent>(RideUp);
+            ride.RegisterCallback<PointerCancelEvent>(RideCancel);
+            ride.RegisterCallback<PointerCaptureOutEvent>(RideLost);
             settle = viewport.schedule.Execute(Settled);
         }
 
         public void Dispose() {
+            CancelRide();
             if (mode == Mode.Following && ground != null && ground.hasTarget) {
                 CentreOnBall();
             }
@@ -151,6 +160,11 @@ namespace Slothsoft.SnowGlobe.Map {
             viewport.UnregisterCallback<PointerCancelEvent>(Cancel);
             viewport.UnregisterCallback<PointerCaptureOutEvent>(Lost);
             viewport.UnregisterCallback<WheelEvent>(Wheel);
+            ride.UnregisterCallback<PointerDownEvent>(RideDown);
+            ride.UnregisterCallback<PointerMoveEvent>(RideMove);
+            ride.UnregisterCallback<PointerUpEvent>(RideUp);
+            ride.UnregisterCallback<PointerCancelEvent>(RideCancel);
+            ride.UnregisterCallback<PointerCaptureOutEvent>(RideLost);
             foreach (var cell in cells.Values) {
                 cell.Dispose();
             }
@@ -173,7 +187,10 @@ namespace Slothsoft.SnowGlobe.Map {
             return new MapViewport();
         }
 
-        public void Pause() => Save();
+        public void Pause() {
+            CancelRide();
+            Save();
+        }
 
         void Save() {
             if (dirty) {
@@ -243,6 +260,7 @@ namespace Slothsoft.SnowGlobe.Map {
                     return;
                 case Mode.Following:
                 case Mode.Descending:
+                    ReleaseRide();
                     ground.Suspend();
                     CentreOnBall();
                     yaw = ground.MapYaw();
@@ -423,6 +441,58 @@ namespace Slothsoft.SnowGlobe.Map {
             locationMessage.Localize(key, arguments);
             locationMessage.style.display = DisplayStyle.Flex;
             hideMessage.ExecuteLater(5000);
+        }
+
+        float RideY(Vector3 point) => point.y / Mathf.Max(1, ride.contentRect.height);
+
+        void RideDown(PointerDownEvent e) {
+            if (mode != Mode.Following || finger != -1 || e.button != 0) {
+                return;
+            }
+            finger = e.pointerId;
+            ride.CapturePointer(finger);
+            ground.controller.Press(RideY(e.localPosition), e.timestamp);
+        }
+
+        void RideMove(PointerMoveEvent e) {
+            if (finger == e.pointerId) {
+                ground.controller.Drag(RideY(e.localPosition), e.timestamp);
+            }
+        }
+
+        void RideUp(PointerUpEvent e) {
+            if (finger == e.pointerId) {
+                ground.controller.Drag(RideY(e.localPosition), e.timestamp);
+                ground.controller.Lift();
+                ReleaseRide();
+            }
+        }
+
+        void RideCancel(PointerCancelEvent e) {
+            if (finger == e.pointerId) {
+                CancelRide();
+            }
+        }
+
+        void RideLost(PointerCaptureOutEvent e) {
+            if (finger == e.pointerId) {
+                CancelRide();
+            }
+        }
+
+        public void CancelRide() {
+            ReleaseRide();
+            if (ground != null && ground.controller != null) {
+                ground.controller.Cancel();
+            }
+        }
+
+        void ReleaseRide() {
+            int pointer = finger;
+            finger = -1;
+            if (pointer != -1 && ride.HasPointerCapture(pointer)) {
+                ride.ReleasePointer(pointer);
+            }
         }
 
         void Down(PointerDownEvent e) {

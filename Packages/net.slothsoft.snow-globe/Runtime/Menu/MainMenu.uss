@@ -216,7 +216,7 @@ Button {
     overflow: hidden;
 }
 
-#viewport {
+#viewport, #ride-input {
     position: absolute;
     top: 0;
     left: 0;
@@ -227,6 +227,14 @@ Button {
 
 .map-tile {
     position: absolute;
+}
+
+#ride-input {
+    display: none;
+}
+
+.following #ride-input {
+    display: flex;
 }
 
 #map-bar, #map-footer {

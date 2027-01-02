@@ -96,6 +96,7 @@
     </ui:VisualElement>
     <ui:VisualElement name="map">
         <ui:VisualElement name="viewport" />
+        <ui:VisualElement name="ride-input" />
         <ui:VisualElement name="terrain-target" picking-mode="Ignore" />
         <ui:VisualElement name="location-marker" picking-mode="Ignore" />
         <ui:VisualElement name="map-bar" picking-mode="Ignore">

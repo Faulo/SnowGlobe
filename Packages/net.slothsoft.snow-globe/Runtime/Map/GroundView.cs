@@ -1,4 +1,5 @@
 using System.Threading;
+using Slothsoft.SnowGlobe.Player;
 using UnityEngine;
 
 namespace Slothsoft.SnowGlobe.Map {
@@ -31,6 +32,7 @@ namespace Slothsoft.SnowGlobe.Map {
         public bool snow { get; private set; }
         public bool hasPhoto => aerial != null;
         public float speed => follow.speed;
+        public BallController controller => follow != null ? follow.controller : null;
         public float elevation => Mathf.Floor(patch.lowest) + follow.transform.position.y;
         public MapLocation.Fix ballPoint => patch.MapPoint(follow.transform.position.x, follow.transform.position.z);
 
