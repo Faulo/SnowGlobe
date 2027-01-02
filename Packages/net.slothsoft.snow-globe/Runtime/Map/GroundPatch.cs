@@ -17,6 +17,12 @@ namespace Slothsoft.SnowGlobe.Map {
         public readonly float lowest;
         public readonly float highest;
 
+        // The local origin is the centre of a raster sample, half a metre inside its cell.
+        public double centreEast => west + SIZE + 0.5;
+        public double centreNorth => south + SIZE + 0.5;
+
+        public MapLocation.Fix MapPoint(float x, float z) => MapLocation.FromNative(centreEast + x, centreNorth + z, epsg);
+
         readonly struct Range {
             public readonly float bottom;
             public readonly float step;

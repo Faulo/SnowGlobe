@@ -19,25 +19,29 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         // Convert only the selected point. Keep the raster on the grid the server returned.
-        public static Fix Native(double east, double north, int epsg) {
+        public static Fix Native(double east, double north, int epsg) => ConvertGrid(east, north, epsg, 15, 9);
+
+        public static Fix FromNative(double east, double north, int epsg) => ConvertGrid(east, north, epsg, 9, 15);
+
+        static Fix ConvertGrid(double east, double north, int epsg, int source, int destination) {
             if (epsg == 25833) {
                 return new Fix(Status.Found, east, north);
             }
             if (epsg != 25832) {
                 throw new ArgumentOutOfRangeException(nameof(epsg));
             }
-            // Invert the same UTM 33N series used for the map by Newton iteration.
+            // Invert the source UTM series by Newton iteration before projecting to the other grid.
             double latitude = north / 111111;
-            double longitude = 15;
+            double longitude = source;
             const double delta = 0.00001;
             for (int i = 0; i < 6; i++) {
-                var p = Project(latitude, longitude, 0);
+                var p = Project(latitude, longitude, 0, source);
                 double dx = east - p.east, dy = north - p.north;
                 if (Math.Abs(dx) + Math.Abs(dy) < 0.0001) {
-                    return Project(latitude, longitude, 0, 9);
+                    return Project(latitude, longitude, 0, destination);
                 }
-                var a = Project(latitude + delta, longitude, 0);
-                var b = Project(latitude, longitude + delta, 0);
+                var a = Project(latitude + delta, longitude, 0, source);
+                var b = Project(latitude, longitude + delta, 0, source);
                 double ax = a.east - p.east, ay = a.north - p.north;
                 double bx = b.east - p.east, by = b.north - p.north;
                 double scale = delta / (ax * by - ay * bx);

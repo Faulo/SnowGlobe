@@ -231,7 +231,7 @@ Button {
 }
 
 #surface, #ground-status, .terrain-open #locate, .terrain-open #map-status, .terrain-open #zoom,
-.terrain-open #scale, .terrain-visible .map-tile {
+.terrain-open #scale {
     display: none;
 }
 
@@ -239,7 +239,7 @@ Button {
     display: flex;
 }
 
-.terrain-open #location-marker, .terrain-visible #terrain-target {
+.terrain-open #location-marker, .following #viewport, .following #terrain-target {
     visibility: hidden;
 }
 
@@ -250,17 +250,10 @@ Button {
     translate: -50% -50%;
     width: 32px;
     height: 32px;
-}
-
-#terrain-target, #terrain-target VisualElement {
-    flex-grow: 1;
     border-radius: 16px;
     border-width: 2px;
     border-color: #3f375d;
-}
-
-#terrain-target > VisualElement {
-    border-color: #ddc8e3;
+    background-color: #3f375d;
 }
 
 #map.terrain-visible {

@@ -38,6 +38,15 @@ namespace Slothsoft.SnowGlobe.Tests.EditMode {
         }
 
         [Test]
+        public void ReturningToTheMapIncludesTheSampleCentreAndTravelBeyondThePatch() {
+            var patch = new GroundPatch(Window());
+            var point = patch.MapPoint(820.125f, -743.875f);
+            var native = MapLocation.Native(point.east, point.north, patch.epsg);
+            Assert.That(native.east, Is.EqualTo(691456 + 256.5 + 820.125).Within(0.001));
+            Assert.That(native.north, Is.EqualTo(5334272 + 256.5 - 743.875).Within(0.001));
+        }
+
+        [Test]
         public void SharedVerticesMatchAfterUnityStoresFourDifferentVerticalRanges() {
             var patch = new GroundPatch(Window());
             var data = new TerrainData[4];

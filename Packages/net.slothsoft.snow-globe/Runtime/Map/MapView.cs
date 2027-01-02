@@ -14,6 +14,7 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly VisualElement menu;
         readonly VisualElement screen;
         readonly VisualElement viewport;
+        readonly VisualElement target;
         readonly Button zoomIn;
         readonly Button zoomOut;
         readonly Button retry;
@@ -24,6 +25,10 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly Label groundStatus;
         readonly Label credit;
         CancellationTokenSource terrainLoad;
+        enum Mode { Map, Loading, Descending, Following, Ascending }
+        Mode mode;
+        float progress;
+        float yaw;
         readonly VisualElement marker;
         readonly Label locationMessage;
         readonly IVisualElementScheduledItem hideMessage;
@@ -71,6 +76,10 @@ namespace Slothsoft.SnowGlobe.Map {
             menu = root.Q("landscape");
             screen = root.Q("map");
             viewport = screen.Q("viewport");
+            target = screen.Q("terrain-target");
+            if (ground != null) {
+                target.style.backgroundImage = Background.FromRenderTexture(ground.OpenMap());
+            }
             zoomIn = screen.Q<Button>("zoom-in");
             zoomOut = screen.Q<Button>("zoom-out");
             retry = screen.Q<Button>("retry");
@@ -107,12 +116,19 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         public void Dispose() {
+            if (mode == Mode.Following && ground != null && ground.hasTarget) {
+                CentreOnBall();
+            }
             Save();
             settle.Pause();
             hideMessage.Pause();
             locationMessage.style.display = DisplayStyle.None;
             lifetime.Cancel();
             CloseGround();
+            target.style.backgroundImage = StyleKeyword.Null;
+            if (ground != null) {
+                ground.CloseMap();
+            }
             terrain.clicked -= ToggleGround;
             surface.clicked -= ToggleSurface;
             zoomIn.clicked -= ZoomIn;
@@ -182,7 +198,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Locate() {
-            if (location is not { } fix || terrainLoad != null) {
+            if (location is not { } fix || mode != Mode.Map) {
                 return;
             }
             // A jump is final. Discard the old zoom constraint and request visible tiles normally.
@@ -195,22 +211,61 @@ namespace Slothsoft.SnowGlobe.Map {
             Message("location.accuracy", fix.accuracy);
         }
 
+        void CentreOnBall() {
+            var point = ground.ballPoint;
+            view.east = point.east;
+            view.north = point.north;
+            loadedArea = null;
+            dirty = true;
+        }
+
+        bool AtBall() {
+            var point = ground.ballPoint;
+            return Math.Abs(point.east - display.east) < 0.001 && Math.Abs(point.north - display.north) < 0.001;
+        }
+
         async void ToggleGround() {
-            if (terrainLoad != null) {
-                CloseGround();
-                return;
+            switch (mode) {
+                case Mode.Loading:
+                    CloseGround();
+                    return;
+                case Mode.Ascending:
+                    Descend();
+                    return;
+                case Mode.Following:
+                case Mode.Descending:
+                    ground.Suspend();
+                    CentreOnBall();
+                    yaw = ground.MapYaw();
+                    mode = Mode.Ascending;
+                    screen.RemoveFromClassList("following");
+                    screen.RemoveFromClassList("has-photo");
+                    terrain.Localize("ground.open");
+                    Settled();
+                    return;
             }
 
-            terrainLoad = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-            var token = terrainLoad.Token;
             // The zoom preview can temporarily clamp the displayed centre.
-            double east = display.east;
-            double north = display.north;
-            string key = MapStore.GroundKey(display);
+            if (terrainLoad != null && !AtBall()) {
+                CloseGround();
+            }
+            settle.Pause();
             screen.AddToClassList("terrain-open");
             locationMessage.style.display = DisplayStyle.None;
             retry.style.display = DisplayStyle.None;
             terrain.Localize("ground.close");
+            if (terrainLoad != null) {
+                ground.ReturnToBall();
+                Descend();
+                return;
+            }
+
+            mode = Mode.Loading;
+            terrainLoad = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            var token = terrainLoad.Token;
+            double east = display.east;
+            double north = display.north;
+            string key = MapStore.GroundKey(display);
             groundStatus.Localize("ground.loading");
             try {
                 var patch = await store.Ground(key, token);
@@ -225,9 +280,8 @@ namespace Slothsoft.SnowGlobe.Map {
                     Message("ground.missing");
                     return;
                 }
-                screen.AddToClassList("terrain-visible");
-                credit.Localize("ground.credit");
                 groundStatus.Localize("ground.range", patch.lowest, patch.highest);
+                Descend();
             } catch (Exception) when (token.IsCancellationRequested) {
                 return;
             } catch (Exception e) {
@@ -247,18 +301,60 @@ namespace Slothsoft.SnowGlobe.Map {
                     throw;
                 }
                 surface.Localize("ground.snow");
-                screen.AddToClassList("has-photo");
+                screen.EnableInClassList("has-photo", mode == Mode.Following);
             } catch (Exception) when (token.IsCancellationRequested) {
                 // Back to the map before the optional aerial photo arrived.
             } catch (Exception e) {
                 Debug.LogWarning(e.Message);
-                Message("ground.noPhoto");
+                if (mode == Mode.Descending || mode == Mode.Following) {
+                    Message("ground.noPhoto");
+                }
             }
         }
 
         void ToggleSurface() {
             ground.ToggleSurface();
             surface.Localize(ground.snow ? "ground.aerial" : "ground.snow");
+        }
+
+        void Descend() {
+            mode = Mode.Descending;
+            yaw = ground.MapYaw();
+            screen.AddToClassList("terrain-visible");
+            terrain.Localize("ground.close");
+            credit.Localize("ground.credit");
+        }
+
+        public void Tick() {
+            if (mode == Mode.Map || mode == Mode.Loading) {
+                return;
+            }
+            if (mode == Mode.Following) {
+                ground.Stream();
+                return;
+            }
+            var size = viewport.contentRect.size;
+            if (!(size.x > 0 && size.y > 0)) {
+                return;
+            }
+            float direction = mode == Mode.Descending ? 1 : -1;
+            progress = Mathf.Clamp01(progress + direction * Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 1.35f);
+            float height = (float)(display.MetresPerPoint(size) * size.y);
+            var frame = ground.Fly(progress, height, yaw);
+            if (frame.opacity > 0) {
+                viewport.style.scale = new Scale(new Vector3(frame.scale, frame.scale, 1));
+            }
+            viewport.style.opacity = frame.opacity;
+            target.style.opacity = frame.marker;
+            if (progress == 1) {
+                mode = Mode.Following;
+                screen.AddToClassList("following");
+                screen.EnableInClassList("has-photo", ground.hasPhoto);
+                ground.Resume();
+            } else if (progress == 0) {
+                ground.Park();
+                ShowMap();
+            }
         }
 
         void CloseGround() {
@@ -268,7 +364,19 @@ namespace Slothsoft.SnowGlobe.Map {
             terrainLoad.Cancel();
             terrainLoad.Dispose();
             terrainLoad = null;
-            ground.Hide();
+            if (ground != null) {
+                ground.Hide();
+            }
+            ShowMap();
+        }
+
+        void ShowMap() {
+            mode = Mode.Map;
+            progress = 0;
+            viewport.style.scale = StyleKeyword.Null;
+            viewport.style.opacity = StyleKeyword.Null;
+            target.style.opacity = StyleKeyword.Null;
+            screen.RemoveFromClassList("following");
             screen.RemoveFromClassList("terrain-open");
             screen.RemoveFromClassList("terrain-visible");
             screen.RemoveFromClassList("has-photo");
@@ -276,8 +384,7 @@ namespace Slothsoft.SnowGlobe.Map {
             credit.Localize("map.credit");
             terrain.Localize("ground.open");
             if (!lifetime.IsCancellationRequested) {
-                LayoutTiles();
-                Pump();
+                Settled();
             }
         }
 
@@ -288,7 +395,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Down(PointerDownEvent e) {
-            if (terrainLoad != null || e.button != 0 || second != -1) {
+            if (mode != Mode.Map || e.button != 0 || second != -1) {
                 return;
             }
             if (first == -1) {
@@ -353,7 +460,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void Change(Vector2 from, Vector2 to, float zoom) {
-            if (terrainLoad != null) {
+            if (mode != Mode.Map) {
                 return;
             }
             if (zoom == 1) {
@@ -417,7 +524,7 @@ namespace Slothsoft.SnowGlobe.Map {
         }
 
         void LayoutTiles() {
-            if (ground.visible) {
+            if (mode == Mode.Following || mode == Mode.Descending) {
                 return;
             }
             Vector2 size = viewport.contentRect.size;
@@ -537,7 +644,7 @@ namespace Slothsoft.SnowGlobe.Map {
                 }
                 LayoutTiles();
             }
-            retry.style.display = terrainLoad == null && failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            retry.style.display = mode == Mode.Map && failed > 0 && loading == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (loading > 0) {
                 status.Localize("map.loading");
             } else if (failed > 0) {

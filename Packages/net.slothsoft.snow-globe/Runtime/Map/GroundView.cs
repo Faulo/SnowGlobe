@@ -16,6 +16,8 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly TerrainData[] data = new TerrainData[4];
         readonly TerrainLayer[] layers = new TerrainLayer[4];
         Texture2D aerial;
+        GroundPatch patch;
+        RenderTexture portrait;
         Horizon horizon;
         Vector3 oldPosition;
         Quaternion oldRotation;
@@ -24,10 +26,35 @@ namespace Slothsoft.SnowGlobe.Map {
         float oldFar;
         float oldFov;
         int oldMask;
-        public bool visible { get; private set; }
+        bool visible;
+        public bool hasTarget => follow != null && patch != null;
         public bool snow { get; private set; }
+        public bool hasPhoto => aerial != null;
+        public MapLocation.Fix ballPoint => patch.MapPoint(follow.transform.position.x, follow.transform.position.z);
+
+        public RenderTexture OpenMap() {
+            portrait = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32);
+            follow.Spawn();
+            CaptureBall();
+            return portrait;
+        }
+
+        void CaptureBall() {
+            sunlight.enabled = true;
+            follow.Capture(portrait);
+            sunlight.enabled = visible;
+        }
+
+        public void CloseMap() {
+            if (follow != null) {
+                follow.Stop();
+            }
+            Destroy(portrait);
+            portrait = null;
+        }
 
         public bool Show(GroundPatch patch, MapLocation.Fix target, MapStore store, string key, CancellationToken token) {
+            this.patch = patch;
             var tr = mapCamera.transform;
             oldPosition = tr.position;
             oldRotation = tr.rotation;
@@ -76,24 +103,70 @@ namespace Slothsoft.SnowGlobe.Map {
             terrains[2]?.SetNeighbors(null, null, terrains[3], terrains[0]);
             terrains[3]?.SetNeighbors(terrains[2], null, null, terrains[1]);
             Physics.SyncTransforms();
-            var above = new Vector3((float)(target.east - patch.west - GroundPatch.SIZE - 0.5),
-                patch.highest - origin + 10, (float)(target.north - patch.south - GroundPatch.SIZE - 0.5));
+            var above = new Vector3((float)(target.east - patch.centreEast),
+                patch.highest - origin + 10, (float)(target.north - patch.centreNorth));
             int mask = 1 << terrainLayer;
             if (!Physics.Raycast(above, Vector3.down, out var surface, above.y + 1, mask, QueryTriggerInteraction.Ignore)) {
                 return false;
             }
-            if (!follow.Drop(surface.point, mask)) {
+            if (!follow.Prepare(surface.point, mask)) {
                 return false;
             }
             horizon = new Horizon(this, patch, store, key, token);
             snow = true;
-            sunlight.enabled = true;
-            mapCamera.cullingMask = mask | 1 << follow.ballLayer;
-            mapCamera.backgroundColor = new Color(0.52f, 0.67f, 0.89f);
+            EnableCamera();
             return true;
         }
 
-        void LateUpdate() => horizon?.Tick(mapCamera, follow.transform.position);
+        void EnableCamera() {
+            sunlight.enabled = true;
+            mapCamera.cullingMask = 1 << terrainLayer | 1 << follow.ballLayer;
+            mapCamera.backgroundColor = new Color(0.52f, 0.67f, 0.89f);
+        }
+
+        public void Suspend() {
+            follow.Suspend();
+            CaptureBall();
+        }
+
+        public void Park() {
+            follow.StopCamera();
+            mapCamera.cullingMask = 0;
+            sunlight.enabled = false;
+        }
+
+        public void ReturnToBall() {
+            follow.StartCamera();
+            EnableCamera();
+        }
+
+        public void Resume() => follow.Resume();
+
+        public void Stream() => horizon.Tick(mapCamera, follow.transform.position);
+
+        public float MapYaw() {
+            var point = ballPoint;
+            var north = MapLocation.Native(point.east, point.north + 100, patch.epsg);
+            var position = follow.transform.position;
+            return Mathf.Atan2((float)(north.east - patch.centreEast) - position.x,
+                (float)(north.north - patch.centreNorth) - position.z) * Mathf.Rad2Deg;
+        }
+
+        public MapFlight Fly(float progress, float height, float yaw) {
+            var cam = mapCamera.transform;
+            var frame = new MapFlight(progress, height, yaw, mapCamera.fieldOfView, follow.transform.position,
+                new Pose(cam.position, cam.rotation));
+            var position = frame.pose.position;
+            var pivot = follow.transform.position;
+            var offset = position - pivot;
+            // Cinemachine protects the final shot. Also check the arc across the hillside.
+            if (progress < 1 && Physics.SphereCast(pivot, 0.2f, offset.normalized, out var hit,
+                offset.magnitude, 1 << terrainLayer, QueryTriggerInteraction.Ignore)) {
+                position = pivot + offset.normalized * hit.distance;
+            }
+            cam.SetPositionAndRotation(position, frame.pose.rotation);
+            return frame;
+        }
 
         // Match the exact quantized central surface, including its Y offset.
         public float BoundaryHeight(int x, int z, float fallback) {
@@ -136,8 +209,9 @@ namespace Slothsoft.SnowGlobe.Map {
             }
             visible = false;
             if (follow != null) {
-                follow.Stop();
+                follow.StopCamera();
             }
+            patch = null;
             horizon?.Dispose();
             horizon = null;
             // Scene unload can destroy the camera or light before the menu is disabled.

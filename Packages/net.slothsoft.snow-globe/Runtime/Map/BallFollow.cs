@@ -8,8 +8,10 @@ namespace Slothsoft.SnowGlobe.Map {
         [SerializeField] private Rigidbody template;
         [SerializeField] private CinemachineBrain brain;
         [SerializeField] private CinemachineCamera followCamera;
+        [SerializeField] private Camera portrait;
 
         Rigidbody ball;
+        bool suspended;
         Vector3 savedVelocity;
         Vector3 savedSpin;
         int terrainMask;
@@ -17,7 +19,23 @@ namespace Slothsoft.SnowGlobe.Map {
 
         public int ballLayer => template.gameObject.layer;
 
-        public bool Drop(Vector3 ground, int mask) {
+        public void Spawn() {
+            ball = Instantiate(template, Vector3.up * 5, Quaternion.Euler(20, 145, 55));
+            ball.maxAngularVelocity = 150;
+            ball.isKinematic = true;
+            suspended = true;
+            ball.gameObject.SetActive(true);
+        }
+
+        // Render just once per visit to the map, preserving the stripes' orientation.
+        public void Capture(RenderTexture target) {
+            portrait.transform.position = ball.transform.position + Vector3.up * 4;
+            portrait.targetTexture = target;
+            portrait.Render();
+            portrait.targetTexture = null;
+        }
+
+        public bool Prepare(Vector3 ground, int mask) {
             var spawn = ground + Vector3.up * 5;
             if (!Physics.Raycast(spawn, Vector3.down, out var hit, 6, mask, QueryTriggerInteraction.Ignore)) {
                 return false;
@@ -25,37 +43,65 @@ namespace Slothsoft.SnowGlobe.Map {
             terrainMask = mask;
             heading = new Heading(hit.normal);
             transform.SetPositionAndRotation(spawn, heading.rotation);
-            ball = Instantiate(template, spawn, Quaternion.identity);
-            // A half-metre radius requires 40 rad/s at 20 m/s.
-            ball.maxAngularVelocity = 150;
-            ball.gameObject.SetActive(true);
-            followCamera.PreviousStateIsValid = false;
-            followCamera.gameObject.SetActive(true);
-            brain.enabled = true;
+            ball.position = spawn;
+            savedVelocity = savedSpin = Vector3.zero;
+            StartCamera();
             return true;
         }
 
-        void FixedUpdate() {
-            if (ball == null) {
-                return;
-            }
-            // Hold at an unloaded edge, including the end of the available coverage.
-            var velocity = ball.isKinematic ? savedVelocity : ball.linearVelocity;
-            var next = ball.position + velocity * Time.fixedDeltaTime;
-            bool supported = Physics.Raycast(next + Vector3.up * 5, Vector3.down, Mathf.Infinity, terrainMask, QueryTriggerInteraction.Ignore);
-            if (!supported && !ball.isKinematic) {
-                savedVelocity = velocity;
-                savedSpin = ball.angularVelocity;
-                ball.isKinematic = true;
-            } else if (supported && ball.isKinematic) {
-                ball.isKinematic = false;
-                ball.linearVelocity = savedVelocity;
-                ball.angularVelocity = savedSpin;
+        public void StartCamera() {
+            followCamera.PreviousStateIsValid = false;
+            followCamera.gameObject.SetActive(true);
+            brain.enabled = true;
+        }
+
+        public void Suspend() {
+            suspended = true;
+            Hold();
+            transform.position = ball.position;
+        }
+
+        public void Resume() {
+            suspended = false;
+            if (Supported()) {
+                Release();
             }
         }
 
+        void FixedUpdate() {
+            if (ball == null || suspended) {
+                return;
+            }
+            if (!Supported()) {
+                Hold();
+            } else if (ball.isKinematic) {
+                Release();
+            }
+        }
+
+        bool Supported() {
+            // Hold at an unloaded edge, including the end of the available coverage.
+            var velocity = ball.isKinematic ? savedVelocity : ball.linearVelocity;
+            var next = ball.position + velocity * Time.fixedDeltaTime;
+            return Physics.Raycast(next + Vector3.up * 5, Vector3.down, Mathf.Infinity, terrainMask, QueryTriggerInteraction.Ignore);
+        }
+
+        void Hold() {
+            if (!ball.isKinematic) {
+                savedVelocity = ball.linearVelocity;
+                savedSpin = ball.angularVelocity;
+                ball.isKinematic = true;
+            }
+        }
+
+        void Release() {
+            ball.isKinematic = false;
+            ball.linearVelocity = savedVelocity;
+            ball.angularVelocity = savedSpin;
+        }
+
         void LateUpdate() {
-            if (ball == null) {
+            if (ball == null || suspended) {
                 return;
             }
             // Read the interpolated position. Vertical velocity during a bounce must not tilt the camera.
@@ -66,13 +112,17 @@ namespace Slothsoft.SnowGlobe.Map {
             transform.SetPositionAndRotation(position, heading.rotation);
         }
 
-        public void Stop() {
+        public void StopCamera() {
             if (brain != null) {
                 brain.enabled = false;
             }
             if (followCamera != null) {
                 followCamera.gameObject.SetActive(false);
             }
+        }
+
+        public void Stop() {
+            StopCamera();
             if (ball != null) {
                 ball.gameObject.SetActive(false);
                 Destroy(ball.gameObject);

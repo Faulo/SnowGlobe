@@ -16,7 +16,9 @@ Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwie
 
 On Android the app asks for location access at startup. With permission it requests updates about every 10 seconds while in the foreground. **You are here** (**Mein Standort**) becomes available after the first fix. Tap it to jump immediately to the blue dot at the current zoom. The app keeps the latest position across restarts without expiry, so it can be out of date if GPS is off. New fixes move the dot and leave your chosen view alone.
 
-Centre the targeting ring on a slope and tap **3D**. A one-metre ball drops from five metres above that spot. The camera starts facing downhill, then follows the ball automatically as it rolls and bounces. On flat ground the ball can come to rest. Switch between **Snow** and **Aerial** to compare surfaces. Tap **2D** to end the run or cancel loading, then choose another start or tap **3D** to retry.
+Pan the map until the striped ball is over a slope and tap **3D**. The camera zooms down to the ball, which drops from five metres above that spot. The camera starts facing downhill, then follows automatically. Switch between **Snow** and **Aerial** to compare surfaces.
+
+Tap **2D** to freeze the ball and zoom out to its current position at your previous map scale. Tap **3D** to resume with the same speed and spin, or move the map centre to choose a new drop. You can reverse the transition by tapping the switch again. Returning to **Menu** ends the run.
 
 Terrain and photos are cached for offline use. The ball waits if the next piece of ground is missing. At the edge of coverage or the 4.6 km square around the start, return to **2D** to pick a new spot.
 

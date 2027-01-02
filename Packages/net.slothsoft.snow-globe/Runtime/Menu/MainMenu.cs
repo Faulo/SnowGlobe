@@ -10,7 +10,8 @@ using UnityEngine.Networking;
 using UnityEngine.UIElements;
 
 namespace Slothsoft.SnowGlobe.Menu {
-    [DefaultExecutionOrder(100)]
+    // Apply the map transition after the Cinemachine brain has composed the follow shot.
+    [DefaultExecutionOrder(200)]
     sealed class MainMenu : MonoBehaviour {
         [SerializeField] private UIDocument document;
         [SerializeField] private Texture2D landscape;
@@ -144,6 +145,8 @@ namespace Slothsoft.SnowGlobe.Menu {
                 map = new MapView(document.rootVisualElement, ground, location?.latest);
             }
         }
+
+        void LateUpdate() => map?.Tick();
 
         void CloseMap() {
             map?.Dispose();

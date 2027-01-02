@@ -21,12 +21,16 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             box.size = new Vector3(200, 2, 200);
             Physics.SyncTransforms();
 
-            Assert.That(follow.Drop(Vector3.zero, 1), Is.True);
+            follow.Spawn();
+            Assert.That(follow.Prepare(Vector3.zero, 1), Is.True);
             var ball = Object.FindFirstObjectByType<Rigidbody>();
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.isKinematic, Is.True);
             Assert.That(ball.position, Is.EqualTo(Vector3.up * 5));
             Assert.That(ball.GetComponent<SphereCollider>().bounds.size.x, Is.EqualTo(1).Within(0.001));
             Assert.That(follow.transform.forward.x, Is.GreaterThan(0.7f));
 
+            follow.Resume();
             yield return new WaitForSeconds(1.5f);
             Assert.That(ball.linearVelocity.x, Is.GreaterThan(1));
             Assert.That(ball.angularVelocity.magnitude, Is.GreaterThan(1));
@@ -37,6 +41,19 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             Assert.That(frame.y, Is.InRange(0.2f, 0.5f));
             Assert.That(camera.transform.position.x, Is.LessThan(ball.position.x));
 
+            var velocity = ball.linearVelocity;
+            var spin = ball.angularVelocity;
+            var position = ball.position;
+            follow.Suspend();
+            follow.StopCamera();
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.position, Is.EqualTo(position));
+            Assert.That(ball.isKinematic, Is.True);
+            follow.StartCamera();
+            follow.Resume();
+            Assert.That(ball.linearVelocity, Is.EqualTo(velocity));
+            Assert.That(ball.angularVelocity, Is.EqualTo(spin));
+
             box.enabled = false;
             yield return new WaitForFixedUpdate();
             Assert.That(ball.isKinematic, Is.True);
@@ -44,6 +61,12 @@ namespace Slothsoft.SnowGlobe.Tests.PlayMode {
             yield return new WaitForFixedUpdate();
             Assert.That(ball.isKinematic, Is.False);
             Assert.That(ball.linearVelocity.x, Is.GreaterThan(1));
+            follow.Suspend();
+            Assert.That(follow.Prepare(Vector3.forward, 1), Is.True);
+            follow.Resume();
+            Assert.That(ball.position, Is.EqualTo(Vector3.forward + Vector3.up * 5));
+            Assert.That(ball.linearVelocity, Is.EqualTo(Vector3.zero));
+            Assert.That(ball.angularVelocity, Is.EqualTo(Vector3.zero));
             follow.Stop();
             yield return null;
             Assert.That(ball == null, Is.True);
