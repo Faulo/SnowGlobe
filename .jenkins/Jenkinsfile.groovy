@@ -26,6 +26,7 @@ pipeline {
                         // Reserve build-android.apk for the verified, signed artifact.
                         unityConfig.BUILD_NAME = 'intermediate'
                         env.PUBLISH_ANDROID = unityConfig.BUILD_FOR_ANDROID
+                        env.PUBLISH_WEBGL = unityConfig.BUILD_FOR_WEBGL
                     }
                     unityProject(unityConfig)
                     if (env.PUBLISH_ANDROID == '1' && currentBuild.currentResult == 'SUCCESS') {
@@ -37,10 +38,13 @@ pipeline {
             }
         }
 
-        stage('Publish Android APK') {
+        stage('Publish builds') {
             when {
                 beforeAgent true
-                environment name: 'PUBLISH_ANDROID', value: '1'
+                anyOf {
+                    environment name: 'PUBLISH_ANDROID', value: '1'
+                    environment name: 'PUBLISH_WEBGL', value: '1'
+                }
                 expression { currentBuild.currentResult == 'SUCCESS' }
             }
             agent {
@@ -56,9 +60,29 @@ pipeline {
             environment {
                 PROJECT_NAME = "${env.JOB_NAME.split('/')[-2]}"
             }
-            steps {
-                unarchive mapping: ['build-android.apk': 'build-android.apk']
-                sh 'rclone copyto --checksum --immutable build-android.apk "/data/builds/$PROJECT_NAME/$BRANCH_NAME/$BUILD_NUMBER.apk"'
+            stages {
+                stage('Publish Android APK') {
+                    when {
+                        environment name: 'PUBLISH_ANDROID', value: '1'
+                    }
+                    steps {
+                        unarchive mapping: ['build-android.apk': 'build-android.apk']
+                        sh 'rclone copyto --checksum --immutable build-android.apk "/data/builds/$PROJECT_NAME/$BRANCH_NAME/$BUILD_NUMBER.apk"'
+                    }
+                }
+                stage('Publish WebGL') {
+                    when {
+                        environment name: 'PUBLISH_WEBGL', value: '1'
+                    }
+                    steps {
+                        unarchive mapping: ['intermediate-webgl.zip': 'intermediate-webgl.zip']
+                        dir('webgl') {
+                            deleteDir()
+                        }
+                        unzip zipFile: 'intermediate-webgl.zip', dir: 'webgl'
+                        sh 'rclone sync --checksum webgl "/data/builds/$PROJECT_NAME/$BRANCH_NAME/html"'
+                    }
+                }
             }
         }
     }

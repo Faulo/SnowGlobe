@@ -37,7 +37,7 @@ Start by measuring speed in metres per second, slope and edge angles in degrees,
 | Input | Unity Input System with starter Player and UI maps | `Assets/InputSystem_Actions.inputactions` |
 | Scene | MainMenu is the only enabled build scene. SampleScene remains available in the Editor | `Assets/Scenes/MainMenu.unity`, `Assets/MainMenu` |
 | Android | Portrait, `net.slothsoft.snowglobe`, minimum API 25, version code 1. See [signing status](Technical.Android.md#signing) | `ProjectSettings/ProjectSettings.asset` |
-| CI | Documentation, tests, formatting checks, and Android APK builds enabled. Successful Android builds on main and develop publish to the website volume | `.jenkins/unityProject.properties`, `.jenkins/Jenkinsfile.groovy` |
+| CI | Jenkins builds documentation, runs tests and formatting checks, and builds Android and WebGL. Successful `main` and `develop` builds publish numbered APKs and replace the extracted WebGL site at `/data/builds/$PROJECT_NAME/$BRANCH_NAME/html`. | `.jenkins/unityProject.properties`, `.jenkins/Jenkinsfile.groovy` |
 
 The [updater](Technical.Android.md) is the first prototype. FMOD, riding and map streaming are planned work.
 
