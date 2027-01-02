@@ -14,7 +14,8 @@ pipeline {
             }
             steps {
                 script {
-                    def unityConfig = readProperties file: '.jenkins/unityProject.properties'
+                    def profile = env.BRANCH_NAME == 'main' ? 'main' : 'develop'
+                    def unityConfig = readProperties file: ".jenkins/unityProject.${profile}.properties"
                     if (env.BRANCH_NAME in ['main', 'develop']) {
                         def manifest = 'Packages/net.slothsoft.snow-globe/Runtime/Plugins/Android/SnowGlobe.androidlib/src/main/AndroidManifest.xml'
                         def source = readFile(file: manifest)
