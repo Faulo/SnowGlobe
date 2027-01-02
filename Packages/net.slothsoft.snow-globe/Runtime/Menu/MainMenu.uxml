@@ -66,7 +66,11 @@
         <ui:VisualElement name="map-footer" picking-mode="Ignore">
             <ui:VisualElement name="map-info" picking-mode="Ignore">
                 <ui:Label name="location-message" picking-mode="Ignore" />
-                <ui:Button name="locate" class="map-button" />
+                <ui:Button name="locate" class="map-button type-button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SnowGlobe" entry="location.here" />
+                    </Bindings>
+                </ui:Button>
                 <ui:Button name="surface" class="map-button type-button" />
                 <ui:VisualElement name="legend" picking-mode="Ignore">
                     <ui:Label name="scale" picking-mode="Ignore" />

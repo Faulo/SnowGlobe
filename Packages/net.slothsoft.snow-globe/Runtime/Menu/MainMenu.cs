@@ -3,6 +3,7 @@ using System.IO;
 using Slothsoft.SnowGlobe.Map;
 using Slothsoft.SnowGlobe.Updates;
 using UnityEngine;
+using UnityEngine.Android;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Networking;
@@ -25,6 +26,8 @@ namespace Slothsoft.SnowGlobe.Menu {
         Button explore;
         Button back;
         MapView map;
+        LocationTracker location;
+        bool paused;
         VisualElement branches;
         AndroidInstaller installer;
         string installedBranch;
@@ -39,6 +42,7 @@ namespace Slothsoft.SnowGlobe.Menu {
         void Awake() {
             if (Application.platform == RuntimePlatform.Android) {
                 installer = new AndroidInstaller();
+                location = new LocationTracker();
             }
             string[] identity = (installer?.installedBuild ?? "main/0").Split('/');
             installedBranch = identity[0];
@@ -76,9 +80,36 @@ namespace Slothsoft.SnowGlobe.Menu {
             if (!string.IsNullOrEmpty(pending)) {
                 WatchDownload();
             }
+            if (location != null) {
+                ResumeLocation();
+                InvokeRepeating(nameof(ReadLocation), 1, 1);
+            }
+        }
+
+        void Start() {
+            if (location != null && !Permission.HasUserAuthorizedPermission(Permission.CoarseLocation)) {
+                var callbacks = new PermissionCallbacks();
+                callbacks.PermissionGranted += _ => ResumeLocation();
+                Permission.RequestUserPermissions(new[] { Permission.CoarseLocation, Permission.FineLocation }, callbacks);
+            }
+        }
+
+        void ResumeLocation() {
+            if (this != null && isActiveAndEnabled && !paused && location != null) {
+                location.Resume();
+                ReadLocation();
+            }
+        }
+
+        void ReadLocation() {
+            if (location != null && location.Poll()) {
+                map?.SetLocation(location.latest);
+            }
         }
 
         void OnDisable() {
+            CancelInvoke(nameof(ReadLocation));
+            location?.Stop();
             LocalizationSettings.SelectedLocaleChanged -= ShowLanguage;
             english.clicked -= SelectEnglish;
             german.clicked -= SelectGerman;
@@ -110,7 +141,7 @@ namespace Slothsoft.SnowGlobe.Menu {
 
         void OpenMap() {
             if (map == null) {
-                map = new MapView(document.rootVisualElement, ground);
+                map = new MapView(document.rootVisualElement, ground, location?.latest);
             }
         }
 
@@ -120,8 +151,13 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnApplicationPause(bool paused) {
+            this.paused = paused;
             if (paused) {
+                ReadLocation();
+                location?.Stop();
                 map?.Pause();
+            } else {
+                ResumeLocation();
             }
         }
 
@@ -215,6 +251,9 @@ namespace Slothsoft.SnowGlobe.Menu {
         }
 
         void OnApplicationFocus(bool focus) {
+            if (focus) {
+                ResumeLocation();
+            }
             if (focus && awaitingSettings) {
                 awaitingSettings = false;
                 ShowOffer();

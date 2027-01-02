@@ -4,62 +4,80 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.location.LocationListener;
 import android.location.LocationManager;
-import android.os.CancellationSignal;
+import android.os.Bundle;
+import android.os.Looper;
 
-import androidx.core.content.ContextCompat;
-import androidx.core.location.LocationManagerCompat;
-
-import java.util.concurrent.Executor;
-
-// One request per tap. Unity reads the result on its main thread.
-public final class MapLocation {
-    private final CancellationSignal gpsRequest = new CancellationSignal();
-    private final CancellationSignal networkRequest = new CancellationSignal();
-    private volatile double[] result = new double[0];
-    private int pending;
-    private Location best;
+// The foreground Unity session owns one subscription across the menu and map.
+public final class MapLocation implements LocationListener {
+    private static final long INTERVAL_MS = 10_000;
+    private static final double[] UNCHANGED = new double[0];
+    private final LocationManager manager;
+    private Location latest;
+    private boolean changed;
+    private boolean stopped;
 
     public MapLocation(Context context) {
-        LocationManager manager = context.getSystemService(LocationManager.class);
-        boolean precise = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean gps = precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER);
-        boolean network = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-        pending = (gps ? 1 : 0) + (network ? 1 : 0);
-        if (pending == 0) {
-            result = new double[] {-1};
+        manager = context.getSystemService(LocationManager.class);
+        if (manager == null) {
             return;
         }
-        Executor executor = ContextCompat.getMainExecutor(context);
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            listen(LocationManager.GPS_PROVIDER);
+        }
+        listen(LocationManager.NETWORK_PROVIDER);
+    }
+
+    private void listen(String provider) {
         try {
-            if (gps) {
-                LocationManagerCompat.getCurrentLocation(manager, LocationManager.GPS_PROVIDER, gpsRequest, executor, this::accept);
+            // Keep the registration when location is switched off and back on.
+            manager.requestLocationUpdates(provider, INTERVAL_MS, 0f, this, Looper.getMainLooper());
+            Location known = manager.getLastKnownLocation(provider);
+            if (known != null) {
+                onLocationChanged(known);
             }
-            if (network) {
-                LocationManagerCompat.getCurrentLocation(manager, LocationManager.NETWORK_PROVIDER, networkRequest, executor, this::accept);
+        } catch (IllegalArgumentException | SecurityException ignored) {
+            // A provider can be absent or permission can change during registration.
+        }
+    }
+
+    @Override
+    public synchronized void onLocationChanged(Location fix) {
+        if (stopped || !fix.hasAccuracy()) {
+            return;
+        }
+        if (latest != null) {
+            long elapsed = fix.getElapsedRealtimeNanos() - latest.getElapsedRealtimeNanos();
+            if (elapsed < 0 || (elapsed < INTERVAL_MS * 1_000_000L && fix.getAccuracy() > latest.getAccuracy())) {
+                return;
             }
-        } catch (RuntimeException error) {
-            cancel();
-            throw error;
+        }
+        latest = fix;
+        changed = true;
+    }
+
+    // Only marshal fresh values across JNI. Callbacks run on Android's main looper.
+    public synchronized double[] take() {
+        if (!changed) {
+            return UNCHANGED;
+        }
+        changed = false;
+        return new double[] {latest.getLatitude(), latest.getLongitude(), latest.getAccuracy(), latest.getTime()};
+    }
+
+    public void stop() {
+        synchronized (this) {
+            stopped = true;
+        }
+        if (manager != null) {
+            manager.removeUpdates(this);
         }
     }
 
-    private void accept(Location fix) {
-        if (fix != null && (best == null || fix.getAccuracy() < best.getAccuracy())) {
-            best = fix;
-        }
-        pending--;
-        if (pending == 0 || (best != null && best.getAccuracy() <= 50)) {
-            result = best == null ? new double[] {0} : new double[] {best.getLatitude(), best.getLongitude(), best.getAccuracy()};
-        }
-    }
-
-    public double[] getResult() {
-        return result;
-    }
-
-    public void cancel() {
-        gpsRequest.cancel();
-        networkRequest.cancel();
-    }
+    // Android 7–10 require all three callbacks.
+    @Override public void onProviderEnabled(String provider) {}
+    @Override public void onProviderDisabled(String provider) {}
+    @SuppressWarnings("deprecation")
+    @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
 }

@@ -27,7 +27,6 @@ namespace Slothsoft.SnowGlobe.Map {
         readonly VisualElement marker;
         readonly Label locationMessage;
         readonly IVisualElementScheduledItem hideMessage;
-        CancellationTokenSource lookup;
         MapLocation.Fix? location;
         readonly Label status;
         readonly Label scale;
@@ -67,7 +66,7 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        public MapView(VisualElement root, GroundView ground) {
+        public MapView(VisualElement root, GroundView ground, MapLocation.Fix? latest) {
             this.ground = ground;
             menu = root.Q("landscape");
             screen = root.Q("map");
@@ -86,8 +85,7 @@ namespace Slothsoft.SnowGlobe.Map {
             marker = screen.Q("location-marker");
             locationMessage = screen.Q<Label>("location-message");
             hideMessage = screen.schedule.Execute(() => locationMessage.style.display = DisplayStyle.None);
-            ResetLocationButton();
-            marker.style.display = DisplayStyle.None;
+            SetLocation(latest);
             status = screen.Q<Label>("map-status");
             scale = screen.Q<Label>("scale");
             view = Restore();
@@ -150,10 +148,7 @@ namespace Slothsoft.SnowGlobe.Map {
             return new MapViewport();
         }
 
-        public void Pause() {
-            lookup?.Cancel();
-            Save();
-        }
+        public void Pause() => Save();
 
         void Save() {
             if (dirty) {
@@ -163,75 +158,42 @@ namespace Slothsoft.SnowGlobe.Map {
             }
         }
 
-        void ResetLocationButton() {
-            terrain.SetEnabled(true);
-            locate.Localize("location.here");
-            locate.SetEnabled(true);
+        public void SetLocation(MapLocation.Fix? latest) {
+            location = latest;
+            locate.SetEnabled(location.HasValue);
+            PositionMarker(viewport.contentRect.size);
         }
 
-        async void Locate() {
-            if (Application.platform != RuntimePlatform.Android) {
-                Message("location.androidOnly");
+        void PositionMarker(Vector2 size) {
+            if (location is not { } fix || !(size.x > 0 && size.y > 0)) {
+                marker.style.display = DisplayStyle.None;
                 return;
             }
-            locate.SetEnabled(false);
-            terrain.SetEnabled(false);
-            location = null;
-            marker.style.display = DisplayStyle.None;
-            locate.Localize("location.locating");
-            locationMessage.style.display = DisplayStyle.None;
-            var token = lifetime.Token;
-            try {
-                // The system permission dialog can itself pause Unity.
-                if (!await MapLocation.RequestPermission(token)) {
-                    if (!token.IsCancellationRequested) {
-                        Message("location.permission");
-                    }
-                    return;
-                }
-                token.ThrowIfCancellationRequested();
-                using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
-                lookup = request;
-                var fix = await MapLocation.Locate(request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                if (fix.status == MapLocation.Status.Found) {
-                    // A cached centre works offline. A 404 keeps the current map usable.
-                    var centre = view.TileAt(fix.east, fix.north);
-                    var photo = await store.Photo(centre, view.tileSize, request.Token);
-                    request.Token.ThrowIfCancellationRequested();
-                    if (photo == null) {
-                        Message("location.noCoverage");
-                        return;
-                    }
-                    ClearPrevious();
-                    location = fix;
-                    view.east = fix.east;
-                    view.north = fix.north;
-                    Changed();
-                    Message("location.accuracy", fix.accuracy);
-                } else if (fix.status == MapLocation.Status.Disabled) {
-                    Message("location.disabled");
-                } else {
-                    Message("location.noFix");
-                }
-            } catch (OperationCanceledException) {
-                // App paused or the map closed during lookup.
-            } catch (AndroidJavaException) {
-                if (!token.IsCancellationRequested) {
-                    Message("location.unavailable");
-                }
-            } catch (Exception) {
-                if (!token.IsCancellationRequested && lookup?.IsCancellationRequested != true) {
-                    Message("location.mapUnavailable");
-                }
-            } finally {
-                lookup = null;
-                if (!token.IsCancellationRequested) {
-                    ResetLocationButton();
-                }
+            double units = display.MetresPerPoint(size);
+            double x = size.x * 0.5 + (fix.east - display.east) / units;
+            double y = size.y * 0.5 - (fix.north - display.north) / units;
+            if (x < 0 || y < 0 || x > size.x || y > size.y) {
+                marker.style.display = DisplayStyle.None;
+                return;
             }
+            marker.style.left = (float)x;
+            marker.style.top = (float)y;
+            marker.style.display = DisplayStyle.Flex;
         }
 
+        void Locate() {
+            if (location is not { } fix || terrainLoad != null) {
+                return;
+            }
+            // A jump is final. Discard the old zoom constraint and request visible tiles normally.
+            ClearPrevious();
+            view.east = fix.east;
+            view.north = fix.north;
+            dirty = true;
+            settle.Pause();
+            Settled();
+            Message("location.accuracy", fix.accuracy);
+        }
         async void ToggleGround() {
             if (terrainLoad != null) {
                 CloseGround();
@@ -511,12 +473,8 @@ namespace Slothsoft.SnowGlobe.Map {
                 Position(cell, display.Bounds(key, size, grid));
             }
 
+            PositionMarker(size);
             double units = display.MetresPerPoint(size);
-            if (location is { } fix) {
-                marker.style.left = (float)(size.x * 0.5 + (fix.east - display.east) / units);
-                marker.style.top = (float)(size.y * 0.5 - (fix.north - display.north) / units);
-                marker.style.display = DisplayStyle.Flex;
-            }
             int metres = display.ScaleMetres(size);
             scale.style.width = (float)(metres / units);
             if (metres != scaleMetres) {

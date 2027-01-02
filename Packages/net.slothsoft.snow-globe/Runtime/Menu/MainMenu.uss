@@ -206,10 +206,14 @@ Button {
 }
 
 #locate {
-    margin-bottom: 6px;
+    padding: 0 6px;
 }
 
-#terrain, #surface {
+#locate:disabled {
+    opacity: 0.55;
+}
+
+#terrain, #surface, #locate {
     background-color: #4b517b;
     color: #f7e9c4;
     height: 50px;
@@ -221,7 +225,7 @@ Button {
     margin-left: 6px;
 }
 
-#surface {
+#surface, #locate {
     width: 164px;
     margin-bottom: 6px;
 }

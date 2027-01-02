@@ -59,7 +59,7 @@ Use the [Terrain view switch](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHs
 
 The [terrain target](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=47-109) is a 32-point ring at the centre of the 2D viewport. The open centre leaves the GPS dot visible. Every layer ignores pointer events. Hold the selected map coordinates when **3D** is tapped, including during a zoom preview. Hide the ring when terrain appears.
 
-The **You are here** button (**Mein Standort**) sits above the scale and credit, opposite **+** and **−**. While waiting, show **Locating…** and disable the button. Show lookup feedback above it so tile status stays visible. A blue dot with a white outline moves with the map and ignores pointer events. This shortcut still needs a matching Figma design.
+The [current location button](https://www.figma.com/design/qteQH4FxXBLXa9cUcqVHsx/Snow-Globe?node-id=48-119) sits above the scale and credit, opposite **+** and **−**. Keep the **You are here** (**Mein Standort**) label in both states. Dim and disable the button until the first fix. A saved fix makes the button immediately available on restart. The blue dot with a white outline follows the latest fix and ignores pointer events. Tapping recentres the map and briefly shows accuracy above the button. Keep tile status and the 3D switch independent of location availability.
 
 ## Main menu
 

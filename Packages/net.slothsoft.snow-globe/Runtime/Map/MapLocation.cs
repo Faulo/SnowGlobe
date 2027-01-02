@@ -1,12 +1,8 @@
 using System;
-using System.Threading;
-using System.Threading.Tasks;
-using UnityEngine;
-using UnityEngine.Android;
 
 namespace Slothsoft.SnowGlobe.Map {
     static class MapLocation {
-        public enum Status { Found, Disabled, Unavailable }
+        public enum Status { Found, Unavailable }
 
         public readonly struct Fix {
             public readonly Status status;
@@ -19,47 +15,6 @@ namespace Slothsoft.SnowGlobe.Map {
                 this.east = east;
                 this.north = north;
                 this.accuracy = accuracy;
-            }
-        }
-
-        public static async Task<bool> RequestPermission(CancellationToken token) {
-            if (Permission.HasUserAuthorizedPermission(Permission.CoarseLocation)) {
-                return true;
-            }
-            var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var registration = token.Register(() => answer.TrySetCanceled());
-            var callbacks = new PermissionCallbacks();
-            // Precise access may be refused while approximate access is granted.
-            callbacks.PermissionGranted += _ => answer.TrySetResult(true);
-            callbacks.PermissionDenied += permission => {
-                if (permission == Permission.CoarseLocation) {
-                    answer.TrySetResult(false);
-                }
-            };
-            Permission.RequestUserPermissions(new[] { Permission.CoarseLocation, Permission.FineLocation }, callbacks);
-            return await answer.Task;
-        }
-
-        public static async Task<Fix> Locate(CancellationToken token) {
-            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-            using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-            using var request = new AndroidJavaObject("net.slothsoft.snowglobe.MapLocation", activity);
-            // Cancel immediately on pause, even if Unity suspends the async continuation.
-            using var registration = token.Register(() => request.Call("cancel"));
-            try {
-                for (int i = 0; i < 300; i++) {
-                    await Task.Delay(100, token);
-                    var result = request.Call<double[]>("getResult");
-                    if (result.Length == 3) {
-                        return Project(result[0], result[1], result[2]);
-                    }
-                    if (result.Length == 1) {
-                        return new Fix(result[0] < 0 ? Status.Disabled : Status.Unavailable);
-                    }
-                }
-                return new Fix(Status.Unavailable);
-            } finally {
-                request.Call("cancel");
             }
         }
 

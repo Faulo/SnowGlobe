@@ -12,7 +12,9 @@ Develop on `develop`. Reserve `main` for milestone releases. Switch to `develop`
 
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.31f1. The menu starts offline. Select **Check for updates** to query the [public APK index](https://daniel-schulz.slothsoft.net/Games/SnowGlobe/Builds). Local runs show `main / Local`. Installation is available on Android.
 
-Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwiesenthal in Saxony. Drag with one finger to pan and tap **+** or **−** to zoom from an 8 m view to an 8.5 km overview. Pinch zoom and the Editor mouse wheel also work. Tap **You are here** (**Mein Standort**) on Android to request a single location fix. The blue dot marks that fix until you leave the map or request another one. Tap **Menu** to go back.
+Select **Explore map** (**Karte öffnen**) for a north-up aerial view of Oberwiesenthal in Saxony. Drag with one finger to pan and tap **+** or **−** to zoom from an 8 m view to an 8.5 km overview. Pinch zoom and the Editor mouse wheel also work. Tap **Menu** to go back.
+
+On Android the app asks for location access at startup. With permission it requests updates about every 10 seconds while in the foreground. **You are here** (**Mein Standort**) becomes available after the first fix. Tap it to jump immediately to the blue dot at the current zoom. The app keeps the latest position across restarts without expiry, so it can be out of date if GPS is off. New fixes move the dot and leave your chosen view alone.
 
 Centre the targeting ring on the point you want to inspect and tap **3D**. The camera orbits two metres above that point. Drag to rotate and tilt from straight down to straight up. Pinch or use **+** and **−** to zoom. If a slope gets in the way the camera moves closer. Looking toward the horizon loads more distant terrain as needed, up to a 4.6 km square. Switch between **Snow** and **Aerial** to compare the relief with the imagery. **2D** cancels loading and returns to the map. Downloaded terrain and photos work offline.
 

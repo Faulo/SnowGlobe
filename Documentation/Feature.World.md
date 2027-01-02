@@ -6,7 +6,7 @@
 
 Use a familiar, Google Maps-like view of Earth. A player can pick a place they know, explore somewhere far away, or choose to start near their current location. They can return to the map and go elsewhere at any time. The map interaction is the reference. The data provider is still open.
 
-Location is optional. Ask for it only when the player chooses that shortcut. Keep manual selection available if they decline or the phone cannot get a fix.
+Location is optional. Ask at startup and keep the latest known position ready while the player explores. Enable the shortcut as soon as a position is available. Only a tap recentres the map. Keep manual selection available if the player declines or the phone cannot get a fix.
 
 ## What makes a place rideable?
 
